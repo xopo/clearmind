@@ -11,12 +11,14 @@ var (
 	InnerBorderColor         = lipgloss.Color("237")
 	MutedColor               = lipgloss.Color("244")
 	ActiveHeaderColor        = lipgloss.Color("252")
+	CardFrontColor           = lipgloss.Color("78")
+	CardBackColor            = lipgloss.Color("75")
 
 	CardBoxStyle = lipgloss.NewStyle().
 			Border(lipgloss.NormalBorder()).
 			BorderForeground(ActiveColor)
 
-	CardBodyStyle = lipgloss.NewStyle().Foreground(AccentColor)
+	CardBodyStyle = lipgloss.NewStyle().Foreground(CardFrontColor)
 
 	HeaderStyle = lipgloss.NewStyle().Foreground(MutedColor).
 			BorderBottom(true).

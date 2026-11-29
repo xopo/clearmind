@@ -1,14 +1,14 @@
 package app
 
 import (
-	"awakening-flashcards/internal/model"
+	"clearmind/internal/store"
 
 	tea "github.com/charmbracelet/bubbletea"
 )
 
 func (m Store) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	isDeckPane := m.focusPane == model.PaneDecks
-	isCardPane := m.focusPane == model.PaneCards
+	isDeckPane := m.focusPane == store.PaneDecks
+	isCardPane := m.focusPane == store.PaneCards
 
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:

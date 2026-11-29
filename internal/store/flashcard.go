@@ -1,5 +1,5 @@
-// Package model - models used in the app
-package model
+// Package store - models used in the app
+package store
 
 // FocusPane will be 1-2-3...
 type FocusPane int

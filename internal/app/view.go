@@ -1,12 +1,12 @@
 package app
 
 import (
-	"awakening-flashcards/internal/model"
-	"awakening-flashcards/internal/ui"
+	"clearmind/internal/store"
+	"clearmind/internal/ui"
 )
 
 func (m Store) View() string {
-	card := model.Card{
+	card := store.Card{
 		Category: 0,
 		Prompt:   "Empty card",
 		Text:     "Category with no cards",

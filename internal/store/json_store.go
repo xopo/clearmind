@@ -4,12 +4,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
-
-	"awakening-flashcards/internal/model"
 )
 
-func ParseCards(raw []byte) (model.DeckData, error) {
-	var deck model.DeckData
+func ParseCards(raw []byte) (DeckData, error) {
+	var deck DeckData
 	if len(strings.TrimSpace(string(raw))) == 0 {
 		return deck, fmt.Errorf("parse cards: empty JSON")
 	}
@@ -25,7 +23,7 @@ func ParseCards(raw []byte) (model.DeckData, error) {
 	return deck, nil
 }
 
-func validateDeck(deck model.DeckData) error {
+func validateDeck(deck DeckData) error {
 	if len(deck.Cards) == 0 {
 		return fmt.Errorf("no cards found")
 	}

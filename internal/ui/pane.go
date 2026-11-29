@@ -4,19 +4,19 @@ import (
 	"fmt"
 	"strings"
 
-	"awakening-flashcards/internal/model"
+	"clearmind/internal/store"
 
 	"github.com/charmbracelet/lipgloss"
 )
 
 type ViewState struct {
-	Card         model.Card
+	Card         store.Card
 	CardIdx      int
 	TotalCards   int
 	ShowBack     bool
-	Categories   []model.Category
+	Categories   []store.Category
 	SelectedDeck int8
-	FocusPane    model.FocusPane
+	FocusPane    store.FocusPane
 	Width        int
 	Height       int
 }
@@ -30,14 +30,16 @@ func getSizes(width, height int) (boxWidth, boxHeight, innerWidth, innerHeight i
 	return
 }
 
-func RenderCardPane(card model.Card, cardIdx, total int, showBack, focused bool, width, height int) string {
+func RenderCardPane(card store.Card, cardIdx, total int, showBack, focused bool, width, height int) string {
 	bodyText := card.Text
 	sideLabel := "Front"
 	borderColor := InactiveColor
+	cardStyle := CardBodyStyle
 
 	if showBack {
 		bodyText = card.Prompt
 		sideLabel = "Back"
+		cardStyle = CardBodyStyle.Foreground(CardBackColor)
 	}
 
 	if total == 0 {
@@ -69,7 +71,7 @@ func RenderCardPane(card model.Card, cardIdx, total int, showBack, focused bool,
 		Width(innerWidth).
 		Height(innerHeight).
 		Align(lipgloss.Center, lipgloss.Center).
-		Render(CardBodyStyle.Render(bodyText))
+		Render(cardStyle.Render(bodyText))
 
 	content := lipgloss.JoinVertical(lipgloss.Left, header, "", bodyArea, "", footer)
 
@@ -79,7 +81,7 @@ func RenderCardPane(card model.Card, cardIdx, total int, showBack, focused bool,
 		Render(content)
 }
 
-func RenderDeckPane(list []model.Category, selectedDeck int8, focused bool, width, height int) string {
+func RenderDeckPane(list []store.Category, selectedDeck int8, focused bool, width, height int) string {
 	focusTag := ""
 	borderColor := InactiveColor
 
@@ -149,7 +151,7 @@ func RednderSplitView(view ViewState) string {
 	deckPane := RenderDeckPane(
 		view.Categories,
 		view.SelectedDeck,
-		view.FocusPane == model.PaneDecks,
+		view.FocusPane == store.PaneDecks,
 		deckW, paneH,
 	)
 
@@ -158,7 +160,7 @@ func RednderSplitView(view ViewState) string {
 		view.CardIdx,
 		view.TotalCards,
 		view.ShowBack,
-		view.FocusPane == model.PaneCards,
+		view.FocusPane == store.PaneCards,
 		cardW, paneH)
 
 	return lipgloss.JoinHorizontal(lipgloss.Left, cardPane, deckPane)

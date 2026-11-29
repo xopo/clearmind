@@ -2,7 +2,7 @@
 package app
 
 import (
-	"awakening-flashcards/internal/model"
+	"clearmind/internal/store"
 
 	tea "github.com/charmbracelet/bubbletea"
 )
@@ -10,20 +10,20 @@ import (
 // Store holds the app state
 type Store struct {
 	cardIdx      int
-	deck         model.DeckData
+	deck         store.DeckData
 	deckIdx      int8
 	Width        int
 	Height       int
 	showBack     bool
-	focusPane    model.FocusPane
-	visibleCards []model.Card
+	focusPane    store.FocusPane
+	visibleCards []store.Card
 }
 
-func New(deck model.DeckData) Store {
+func New(deck store.DeckData) Store {
 	return Store{
 		deck:         deck,
 		deckIdx:      -1,
-		focusPane:    model.PaneCards,
+		focusPane:    store.PaneCards,
 		visibleCards: deck.Cards,
 	}
 }
@@ -32,7 +32,7 @@ func (m Store) Init() tea.Cmd {
 	return nil
 }
 
-func (m Store) GetCategories() []model.Category {
+func (m Store) GetCategories() []store.Category {
 	return m.deck.Categories
 }
 
@@ -40,7 +40,7 @@ func (m *Store) GetSelectedDeck() int8 {
 	return m.deckIdx
 }
 
-func (m Store) IsDeckFocused(pane model.FocusPane) bool {
+func (m Store) IsDeckFocused(pane store.FocusPane) bool {
 	return m.focusPane == pane
 }
 
@@ -58,7 +58,7 @@ func (m *Store) setVisibleCards() {
 	}
 
 	idx := 0
-	cards := make([]model.Card, cnt)
+	cards := make([]store.Card, cnt)
 	for _, card := range m.deck.Cards {
 		if card.Category == m.deckIdx+1 {
 			cards[idx] = card
@@ -69,7 +69,7 @@ func (m *Store) setVisibleCards() {
 	m.visibleCards = cards
 }
 
-func (m Store) CurrentCard() (card model.Card) {
+func (m Store) CurrentCard() (card store.Card) {
 	return m.visibleCards[m.cardIdx]
 }
 
@@ -116,17 +116,17 @@ func (m *Store) prevCategory() {
 func (m *Store) setPane(val string) {
 	switch val {
 	case "1":
-		m.focusPane = model.PaneCards
+		m.focusPane = store.PaneCards
 	case "2":
-		m.focusPane = model.PaneDecks
+		m.focusPane = store.PaneDecks
 	}
 }
 
 func (m *Store) nextPane() {
 	switch m.focusPane {
-	case model.PaneCards:
-		m.focusPane = model.PaneDecks
-	case model.PaneDecks:
-		m.focusPane = model.PaneCards
+	case store.PaneCards:
+		m.focusPane = store.PaneDecks
+	case store.PaneDecks:
+		m.focusPane = store.PaneCards
 	}
 }

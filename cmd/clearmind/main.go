@@ -5,9 +5,9 @@ import (
 	"log"
 	"os"
 
-	"awakening-flashcards/data"
-	"awakening-flashcards/internal/app"
-	"awakening-flashcards/internal/store"
+	"clearmind/data"
+	"clearmind/internal/app"
+	"clearmind/internal/store"
 
 	tea "github.com/charmbracelet/bubbletea"
 )
