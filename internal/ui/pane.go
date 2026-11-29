@@ -21,19 +21,19 @@ type ViewState struct {
 	Height       int
 }
 
-func getSizes(width, height int) (int, int, int, int) {
-	boxW := max(width-4, 24)
-	boxH := max(height-4, 8)
-	innerW := max(boxW-6, 12)
-	innerH := max(boxH-6, 1)
+func getSizes(width, height int) (boxWidth, boxHeight, innerWidth, innerHeight int) {
+	boxWidth = max(width-1, 24)
+	boxHeight = height
+	innerWidth = max(boxWidth-2, 1)
+	innerHeight = max(boxHeight-4, 1)
 
-	return boxW, boxH, innerW, innerH
+	return
 }
 
 func RenderCardPane(card model.Card, cardIdx, total int, showBack, focused bool, width, height int) string {
 	bodyText := card.Text
 	sideLabel := "Front"
-	borderColor := InactiveBorderColor
+	borderColor := InactiveColor
 
 	if showBack {
 		bodyText = card.Prompt
@@ -52,21 +52,26 @@ func RenderCardPane(card model.Card, cardIdx, total int, showBack, focused bool,
 	focusTag := ""
 	if focused {
 		focusTag = " *"
-		borderColor = ActiveBorderColor
+		borderColor = ActiveColor
 	}
 
-	header := HeaderStyle.Render(fmt.Sprintf("[1]%s Card %d/%d - %s", focusTag, displayNum, total, sideLabel))
-	footer := FooterStyle.Render("← prev ·  → next · q / ctrl+c: quit")
+	headerStyle := HeaderStyle
+	if focused {
+		headerStyle = HeaderStyle.Foreground(ActiveHeaderColor)
+	}
 
 	boxWidth, boxHeight, innerWidth, innerHeight := getSizes(width, height)
 
-	centeredBody := lipgloss.NewStyle().
+	header := headerStyle.Render(fmt.Sprintf("[1]%s Card %d/%d - %s", focusTag, displayNum, total, sideLabel))
+	footer := FooterStyle.Width(boxWidth).Render("← prev ·  → next · f flip · q quit")
+
+	bodyArea := lipgloss.NewStyle().
 		Width(innerWidth).
 		Height(innerHeight).
 		Align(lipgloss.Center, lipgloss.Center).
 		Render(CardBodyStyle.Render(bodyText))
 
-	content := lipgloss.JoinVertical(lipgloss.Left, header, centeredBody, footer)
+	content := lipgloss.JoinVertical(lipgloss.Left, header, "", bodyArea, "", footer)
 
 	return CardBoxStyle.BorderForeground(borderColor).
 		Width(boxWidth).
@@ -76,23 +81,30 @@ func RenderCardPane(card model.Card, cardIdx, total int, showBack, focused bool,
 
 func RenderDeckPane(list []model.Category, selectedDeck int8, focused bool, width, height int) string {
 	focusTag := ""
-	borderColor := InactiveBorderColor
+	borderColor := InactiveColor
 
 	if focused {
 		focusTag = " *"
-		borderColor = ActiveBorderColor
+		borderColor = ActiveColor
 	}
-
-	boxWidth, boxHeight, _, _ := getSizes(width, height)
 
 	deckInfo := ""
 	if selectedDeck > -1 {
 		deckInfo = fmt.Sprintf("%v/%d", selectedDeck+1, len(list))
 	}
-	header := HeaderStyle.Render(fmt.Sprintf("[2]%s Decks %s", focusTag, deckInfo))
 
-	normalStyle := lipgloss.NewStyle()
-	selectedStyle := lipgloss.NewStyle().Bold(true).Foreground(AccentColor)
+	headerStyle := HeaderStyle
+	if focused {
+		headerStyle = HeaderStyle.Foreground(ActiveHeaderColor)
+	}
+	header := headerStyle.Render(fmt.Sprintf("[2]%s Decks %s", focusTag, deckInfo))
+
+	normalStyle := lipgloss.NewStyle().Foreground(InactiveColor)
+	selectedStyle := lipgloss.NewStyle().Bold(true).Foreground(InactiveSelectedCatColor)
+	if focused {
+		normalStyle = normalStyle.Foreground(ActiveHeaderColor)
+		selectedStyle = selectedStyle.Foreground(AccentColor)
+	}
 
 	var rows []string
 	if selectedDeck == -1 {
@@ -109,10 +121,17 @@ func RenderDeckPane(list []model.Category, selectedDeck int8, focused bool, widt
 		}
 	}
 
-	body := strings.Join(rows, "\n")
-	footer := FooterStyle.Render("↑ up · ↓ down")
+	boxWidth, boxHeight, innerWidth, innerHeight := getSizes(width, height)
 
-	content := lipgloss.JoinVertical(lipgloss.Left, header, "", body, "", footer)
+	body := strings.Join(rows, "\n")
+	footer := FooterStyle.Width(boxWidth).Render("↑ up · ↓ down")
+	bodyArea := lipgloss.NewStyle().
+		Width(innerWidth).
+		Height(innerHeight).
+		Align(lipgloss.Left, lipgloss.Top).
+		Render(body)
+
+	content := lipgloss.JoinVertical(lipgloss.Left, header, "", bodyArea, "", footer)
 
 	return CardBoxStyle.BorderForeground(borderColor).
 		Width(boxWidth).
@@ -122,11 +141,10 @@ func RenderDeckPane(list []model.Category, selectedDeck int8, focused bool, widt
 
 func RednderSplitView(view ViewState) string {
 	totalW := max(view.Width, 50)
-	totalH := max(view.Height, 10)
 	deckW := max(totalW/3, 22)
 	deckW = min(deckW, 36)
 	cardW := max(totalW-deckW-2, 26)
-	paneH := max(totalH-2, 8)
+	paneH := len(view.Categories) + 7
 
 	deckPane := RenderDeckPane(
 		view.Categories,

@@ -52,7 +52,7 @@ func (m *Store) setVisibleCards() {
 
 	var cnt int8
 	for _, card := range m.deck.Cards {
-		if card.Category == m.deckIdx {
+		if card.Category == m.deckIdx+1 {
 			cnt += 1
 		}
 	}
@@ -60,7 +60,7 @@ func (m *Store) setVisibleCards() {
 	idx := 0
 	cards := make([]model.Card, cnt)
 	for _, card := range m.deck.Cards {
-		if card.Category == m.deckIdx {
+		if card.Category == m.deckIdx+1 {
 			cards[idx] = card
 			idx++
 		}
@@ -94,19 +94,23 @@ func (m *Store) flipCard() {
 }
 
 func (m *Store) nextCategory() {
-	if int(m.deckIdx) < len(m.deck.Categories) {
+	if int(m.deckIdx) < len(m.deck.Categories)-1 {
 		m.deckIdx += 1
 	} else {
 		m.deckIdx = -1
 	}
+	m.cardIdx = 0
+	m.setVisibleCards()
 }
 
 func (m *Store) prevCategory() {
-	if m.deckIdx > 0 {
+	if m.deckIdx > -1 {
 		m.deckIdx -= 1
 	} else {
-		m.deckIdx = -1
+		m.deckIdx = int8(len(m.deck.Categories) - 1)
 	}
+	m.cardIdx = 0
+	m.setVisibleCards()
 }
 
 func (m *Store) setPane(val string) {
