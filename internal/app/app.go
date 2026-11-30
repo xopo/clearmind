@@ -53,21 +53,15 @@ func (m *Store) setVisibleCards() {
 	if m.deckIdx < 0 {
 		m.visibleCards = m.deck.Cards
 		return
+	} else if m.deckIdx == 0 {
+		m.visibleCards = m.userData.SavedCards
+		return
 	}
 
-	var cnt int8
+	cards := make([]store.Card, 0)
 	for _, card := range m.deck.Cards {
-		if card.Category == m.deckIdx+1 {
-			cnt += 1
-		}
-	}
-
-	idx := 0
-	cards := make([]store.Card, cnt)
-	for _, card := range m.deck.Cards {
-		if card.Category == m.deckIdx+1 {
-			cards[idx] = card
-			idx++
+		if card.Category == m.deckIdx {
+			cards = append(cards, card)
 		}
 	}
 

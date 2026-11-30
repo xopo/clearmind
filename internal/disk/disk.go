@@ -11,7 +11,7 @@ import (
 
 const (
 	appName      = "clearmind"
-	CustomDeckID = 127
+	CustomDeckID = 0
 )
 
 type UserData struct {

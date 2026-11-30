@@ -51,12 +51,6 @@ func RenderCardPane(card store.Card, cardIdx, total int, showBack, focused bool,
 		displayNum = cardIdx + 1
 	}
 
-	focusTag := ""
-	if focused {
-		focusTag = " *"
-		borderColor = ActiveColor
-	}
-
 	headerStyle := HeaderStyle
 	if focused {
 		headerStyle = HeaderStyle.Foreground(ActiveHeaderColor)
@@ -64,7 +58,7 @@ func RenderCardPane(card store.Card, cardIdx, total int, showBack, focused bool,
 
 	boxWidth, boxHeight, innerWidth, innerHeight := getSizes(width, height)
 
-	header := headerStyle.Render(fmt.Sprintf("[1]%s Card %d/%d - %s", focusTag, displayNum, total, sideLabel))
+	header := headerStyle.Render(fmt.Sprintf("[1] Card %d/%d - %s", displayNum, total, sideLabel))
 	footer := FooterStyle.Width(boxWidth).Render("← prev ·  → next · f flip · s save · q quit")
 
 	bodyArea := lipgloss.NewStyle().
@@ -82,13 +76,7 @@ func RenderCardPane(card store.Card, cardIdx, total int, showBack, focused bool,
 }
 
 func RenderDeckPane(list []store.Category, selectedDeck int8, focused bool, width, height int) string {
-	focusTag := ""
 	borderColor := InactiveColor
-
-	if focused {
-		focusTag = " *"
-		borderColor = ActiveColor
-	}
 
 	deckInfo := ""
 	if selectedDeck > -1 {
@@ -99,7 +87,7 @@ func RenderDeckPane(list []store.Category, selectedDeck int8, focused bool, widt
 	if focused {
 		headerStyle = HeaderStyle.Foreground(ActiveHeaderColor)
 	}
-	header := headerStyle.Render(fmt.Sprintf("[2]%s Decks %s", focusTag, deckInfo))
+	header := headerStyle.Render(fmt.Sprintf("[2] Decks %s", deckInfo))
 
 	normalStyle := lipgloss.NewStyle().Foreground(InactiveColor)
 	selectedStyle := lipgloss.NewStyle().Bold(true).Foreground(InactiveSelectedCatColor)
@@ -116,7 +104,7 @@ func RenderDeckPane(list []store.Category, selectedDeck int8, focused bool, widt
 	}
 
 	for _, cat := range list {
-		if cat.ID == selectedDeck+1 {
+		if cat.ID == selectedDeck {
 			rows = append(rows, selectedStyle.Render(fmt.Sprintf("> %s", cat.Title)))
 		} else {
 			rows = append(rows, normalStyle.Render(fmt.Sprintf("  %s", cat.Title)))
