@@ -10,16 +10,25 @@ import (
 )
 
 const (
-	appName      = "clearmind"
 	CustomDeckID = 0
+	appName      = "clearmind"
 )
 
 type UserData struct {
-	LastDeck      int8         `json:"last_deck"`
 	LastCardIndex int          `json:"last_card_index"`
+	LastDeck      int8         `json:"last_deck"`  // index based
+	LastTheme     int8         `json:"last_theme"` // index based
 	SavedCards    []store.Card `json:"saved_cards"`
 }
 
+// SetTheme and reset LastDeck and last card index
+func (ud *UserData) SetTheme(idx int8) {
+	ud.LastTheme = idx
+	ud.LastDeck = 0
+	ud.LastCardIndex = 0
+}
+
+// SetDeck and reset last card index
 func (ud *UserData) SetDeck(idx int8) {
 	ud.LastDeck = idx
 	ud.LastCardIndex = 0
@@ -33,7 +42,7 @@ func (ud *UserData) SetCard(idx int) {
 
 func (ud *UserData) AddCard(card store.Card) {
 	for _, c := range ud.SavedCards {
-		if c.Text == card.Text {
+		if c.Front == card.Front {
 			return
 		}
 	}
@@ -47,7 +56,7 @@ func (ud *UserData) AddCard(card store.Card) {
 func (ud *UserData) RemoveCard(card store.Card) {
 	var keepCards []store.Card
 	for _, c := range ud.SavedCards {
-		if c.Text == card.Text {
+		if c.Front == card.Front {
 			continue
 		} else {
 			keepCards = append(keepCards, card)
@@ -125,7 +134,7 @@ func Save(userData UserData) error {
 func GetUserData() UserData {
 	data, err := Load()
 	if err != nil {
-		return UserData{LastDeck: -1, SavedCards: []store.Card{}}
+		return UserData{LastDeck: -1, LastTheme: -1, SavedCards: []store.Card{}}
 	}
 
 	return data

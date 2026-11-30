@@ -1,7 +1,7 @@
 // Package store - models used in the app
 package store
 
-// FocusPane will be 1-2-3...
+// FocusPane will be 1-2-3…
 type FocusPane int
 
 const (
@@ -9,20 +9,32 @@ const (
 	PaneDecks
 )
 
+type Theme struct {
+	ID    int8   `json:"id"`
+	Title string `json:"title"`
+	File  string `json:"file"`
+}
+
 type Category struct {
 	ID    int8   `json:"id"`
 	Title string `json:"title"`
 }
 
 type Card struct {
-	Category int8   `json:"category"`
-	Prompt   string `json:"prompt"`
-	Text     string `json:"text"`
+	Category int8   `json:"cat_id"`
+	Back     string `json:"b"`
+	Front    string `json:"f"`
+}
+
+type Content struct {
+	ThemeID    int8       `json:"theme_id"`
+	Categories []Category `json:"categories"`
+	Cards      []Card     `json:"cards"`
 }
 
 type DeckData struct {
-	Categories []Category `json:"categories"`
-	Cards      []Card     `json:"cards"`
+	Themes  []Theme `json:"themes"`
+	Content []Content
 }
 
 func SampleDeckData() DeckData {

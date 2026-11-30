@@ -10,25 +10,34 @@ import (
 
 // Store holds the app state
 type Store struct {
+	Height int
+	Width  int
+
 	cardIdx      int
 	deck         store.DeckData
 	deckIdx      int8
-	Width        int
-	Height       int
-	showBack     bool
 	focusPane    store.FocusPane
-	visibleCards []store.Card
+	showBack     bool
+	themeIdx     int8
 	userData     disk.UserData
+	visibleCards []store.Card
 }
 
 func New(deck store.DeckData) Store {
 	userData := disk.GetUserData()
+
+	var content store.Content
+	if userData.LastTheme > -1 {
+		content = deck.Content[userData.LastTheme]
+	} else {
+		content = deck.Content[0]
+	}
 	return Store{
 		cardIdx:      userData.LastCardIndex,
 		deck:         deck,
 		deckIdx:      userData.LastDeck,
 		focusPane:    store.PaneCards,
-		visibleCards: deck.Cards,
+		visibleCards: content.Cards,
 		userData:     userData,
 	}
 }
@@ -37,8 +46,28 @@ func (m Store) Init() tea.Cmd {
 	return nil
 }
 
+func (m *Store) NextTheme() {
+	if int(m.themeIdx) < len(m.deck.Themes)-1 {
+		m.themeIdx += 1
+	}
+	m.themeIdx = 0
+	m.deckIdx = 0
+	m.cardIdx = 0
+	m.userData.SetTheme(m.themeIdx)
+}
+
+func (m *Store) PrevTheme() {
+	if int(m.themeIdx) > 0 {
+		m.themeIdx -= 1
+	}
+	m.themeIdx = int8(len(m.deck.Themes) - 1)
+	m.deckIdx = 0
+	m.cardIdx = 0
+	m.userData.SetTheme(m.themeIdx)
+}
+
 func (m Store) GetCategories() []store.Category {
-	return m.deck.Categories
+	return m.deck.Content[m.themeIdx].Categories
 }
 
 func (m *Store) GetSelectedDeck() int8 {
@@ -51,7 +80,7 @@ func (m Store) IsDeckFocused(pane store.FocusPane) bool {
 
 func (m *Store) setVisibleCards() {
 	if m.deckIdx < 0 {
-		m.visibleCards = m.deck.Cards
+		m.visibleCards = m.deck.Content[m.themeIdx].Cards
 		return
 	} else if m.deckIdx == 0 {
 		m.visibleCards = m.userData.SavedCards
@@ -59,7 +88,7 @@ func (m *Store) setVisibleCards() {
 	}
 
 	cards := make([]store.Card, 0)
-	for _, card := range m.deck.Cards {
+	for _, card := range m.deck.Content[m.themeIdx].Cards {
 		if card.Category == m.deckIdx {
 			cards = append(cards, card)
 		}
@@ -113,7 +142,7 @@ func (m *Store) removeCard() {
 }
 
 func (m *Store) nextCategory() {
-	if int(m.deckIdx) < len(m.deck.Categories)-1 {
+	if int(m.deckIdx) < len(m.deck.Content[m.themeIdx].Categories)-1 {
 		m.deckIdx += 1
 	} else {
 		m.deckIdx = -1
@@ -127,7 +156,7 @@ func (m *Store) prevCategory() {
 	if m.deckIdx > -1 {
 		m.deckIdx -= 1
 	} else {
-		m.deckIdx = int8(len(m.deck.Categories) - 1)
+		m.deckIdx = int8(len(m.deck.Content[m.themeIdx].Categories) - 1)
 	}
 	m.cardIdx = 0
 	m.setVisibleCards()

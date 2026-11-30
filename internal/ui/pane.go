@@ -31,13 +31,13 @@ func getSizes(width, height int) (boxWidth, boxHeight, innerWidth, innerHeight i
 }
 
 func RenderCardPane(card store.Card, cardIdx, total int, showBack, focused bool, width, height int) string {
-	bodyText := card.Text
+	bodyText := card.Front
 	sideLabel := "Front"
 	borderColor := InactiveColor
 	cardStyle := CardBodyStyle
 
 	if showBack {
-		bodyText = card.Prompt
+		bodyText = card.Back
 		sideLabel = "Back"
 		cardStyle = CardBodyStyle.Foreground(CardBackColor)
 	}
