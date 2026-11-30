@@ -65,7 +65,7 @@ func RenderCardPane(card store.Card, cardIdx, total int, showBack, focused bool,
 	boxWidth, boxHeight, innerWidth, innerHeight := getSizes(width, height)
 
 	header := headerStyle.Render(fmt.Sprintf("[1]%s Card %d/%d - %s", focusTag, displayNum, total, sideLabel))
-	footer := FooterStyle.Width(boxWidth).Render("← prev ·  → next · f flip · q quit")
+	footer := FooterStyle.Width(boxWidth).Render("← prev ·  → next · f flip · s save · q quit")
 
 	bodyArea := lipgloss.NewStyle().
 		Width(innerWidth).
@@ -143,10 +143,11 @@ func RenderDeckPane(list []store.Category, selectedDeck int8, focused bool, widt
 
 func RednderSplitView(view ViewState) string {
 	totalW := max(view.Width, 50)
-	deckW := max(totalW/3, 22)
-	deckW = min(deckW, 36)
+	totalW = min(totalW, 150)
+	deckW := max(totalW/3, 40)
+	deckW = min(deckW, 40)
 	cardW := max(totalW-deckW-2, 26)
-	paneH := len(view.Categories) + 7
+	paneH := len(view.Categories) + 5
 
 	deckPane := RenderDeckPane(
 		view.Categories,
@@ -163,5 +164,6 @@ func RednderSplitView(view ViewState) string {
 		view.FocusPane == store.PaneCards,
 		cardW, paneH)
 
-	return lipgloss.JoinHorizontal(lipgloss.Left, cardPane, deckPane)
+	content := lipgloss.JoinHorizontal(lipgloss.Left, cardPane, deckPane)
+	return lipgloss.Place(view.Width, view.Height, lipgloss.Center, lipgloss.Top, content)
 }

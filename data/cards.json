@@ -1,5 +1,6 @@
 {
   "categories": [
+    { "id": 0, "title": "Favorite" },
     { "id": 1, "title": "Actuality & Story" },
     { "id": 2, "title": "Beauty & Celebration" },
     { "id": 3, "title": "Body & Emotion" },

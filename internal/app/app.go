@@ -1,7 +1,8 @@
-// Package app - where the tui app resides
+// Package app - where the TUI app resides
 package app
 
 import (
+	"clearmind/internal/disk"
 	"clearmind/internal/store"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -17,14 +18,18 @@ type Store struct {
 	showBack     bool
 	focusPane    store.FocusPane
 	visibleCards []store.Card
+	userData     disk.UserData
 }
 
 func New(deck store.DeckData) Store {
+	userData := disk.GetUserData()
 	return Store{
+		cardIdx:      userData.LastCardIndex,
 		deck:         deck,
-		deckIdx:      -1,
+		deckIdx:      userData.LastDeck,
 		focusPane:    store.PaneCards,
 		visibleCards: deck.Cards,
+		userData:     userData,
 	}
 }
 
@@ -79,6 +84,11 @@ func (m *Store) nextCard() {
 	} else {
 		m.cardIdx = 0
 	}
+
+	if m.showBack {
+		m.flipCard()
+	}
+	m.userData.SetCard(m.cardIdx)
 }
 
 func (m *Store) prevCard() {
@@ -87,10 +97,25 @@ func (m *Store) prevCard() {
 	} else {
 		m.cardIdx = len(m.visibleCards) - 1
 	}
+
+	if m.showBack {
+		m.flipCard()
+	}
+	m.userData.SetCard(m.cardIdx)
 }
 
 func (m *Store) flipCard() {
 	m.showBack = !m.showBack
+}
+
+func (m *Store) saveCard() {
+	card := m.visibleCards[m.cardIdx]
+	m.userData.AddCard(card)
+}
+
+func (m *Store) removeCard() {
+	card := m.visibleCards[m.cardIdx]
+	m.userData.RemoveCard(card)
 }
 
 func (m *Store) nextCategory() {
@@ -101,6 +126,7 @@ func (m *Store) nextCategory() {
 	}
 	m.cardIdx = 0
 	m.setVisibleCards()
+	m.userData.SetDeck(m.deckIdx)
 }
 
 func (m *Store) prevCategory() {
@@ -111,6 +137,7 @@ func (m *Store) prevCategory() {
 	}
 	m.cardIdx = 0
 	m.setVisibleCards()
+	m.userData.SetDeck(m.deckIdx)
 }
 
 func (m *Store) setPane(val string) {

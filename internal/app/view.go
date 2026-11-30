@@ -15,6 +15,10 @@ func (m Store) View() string {
 		card = m.visibleCards[m.cardIdx]
 	}
 
+	if m.deckIdx == -1 && len(m.userData.SavedCards) > 0 {
+		m.cardIdx = 127
+	}
+
 	view := ui.ViewState{
 		Card:         card,
 		CardIdx:      m.cardIdx,

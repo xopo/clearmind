@@ -41,6 +41,15 @@ func (m Store) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.flipCard()
 			}
 			return m, nil
+		case "s", "S":
+			if isCardPane {
+				m.saveCard()
+			}
+			return m, nil
+		case "r":
+			if isCardPane{
+				m.removeCard()
+			}
 		case "j", "down":
 			if isDeckPane {
 				m.nextCategory()
