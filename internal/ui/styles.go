@@ -13,6 +13,7 @@ var (
 	ActiveHeaderColor        = lipgloss.Color("252")
 	CardFrontColor           = lipgloss.Color("78")
 	CardBackColor            = lipgloss.Color("75")
+	BlackColor               = lipgloss.Color("16")
 
 	CardBoxStyle = lipgloss.NewStyle().
 			Border(lipgloss.NormalBorder()).

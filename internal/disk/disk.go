@@ -25,8 +25,9 @@ type History struct {
 type UserData struct {
 	LastTheme        int8         `json:"last_theme"` // index based
 	LastDeck         int8         `json:"last_deck"`
+	ShowFavorite     bool         `json:"show_favorites"`
 	History          []History    `json:"history"`
-	LastFavoriteCard int          `json:"last_history_card"`
+	LastFavoriteCard int          `json:"last_favorite"`
 	SavedCards       []store.Card `json:"saved_cards"`
 }
 
@@ -39,9 +40,20 @@ func (ud UserData) LastHistory() (entry History, found bool) {
 	return
 }
 
+func (ud UserData) ShowFavoriteView() bool {
+	return ud.ShowFavorite
+}
+
 func (ud *UserData) UpdateFavoriteCard(idx int) {
 	ud.LastFavoriteCard = idx
 
+	if err := Save(*ud); err != nil {
+		fmt.Fprintln(os.Stderr, "Problem saving history", err)
+	}
+}
+
+func (ud *UserData) PersistView(favoriteView bool) {
+	ud.ShowFavorite = favoriteView
 	if err := Save(*ud); err != nil {
 		fmt.Fprintln(os.Stderr, "Problem saving history", err)
 	}

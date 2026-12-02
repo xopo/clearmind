@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fmt"
+	"os"
 	"strings"
 
 	"clearmind/internal/store"
@@ -58,7 +59,7 @@ func RenderFavorites(card store.Card, cardIdx, total int, showBack bool, width, 
 		Foreground(ActiveHeaderColor).
 		Render(fmt.Sprintf("[4] Favorite Cards %d/%d - %s", displayNum, total, sideLabel))
 
-	footer := FooterStyle.Width(width - 13).Render(" ← prev ·  → next · f flip · s save · q quit")
+	footer := FooterStyle.Width(width - 13).Render(" ← prev ·  → next · f flip · r remove · q quit")
 
 	_, boxHeight, _, innerHeight := getSizes(width, height)
 
@@ -68,7 +69,7 @@ func RenderFavorites(card store.Card, cardIdx, total int, showBack bool, width, 
 		Align(lipgloss.Center, lipgloss.Center).
 		Render(cardStyle.Render(bodyText))
 
-	favorites := FooterStyle.Width(13).Align(lipgloss.Right).Render("[1] Main view")
+	favorites := FooterStyle.Width(13).Align(lipgloss.Right).Render("ESC - back")
 	footerLine := lipgloss.JoinHorizontal(lipgloss.Bottom, footer, favorites)
 	content := lipgloss.JoinVertical(lipgloss.Left, header, "", bodyArea, "", footerLine)
 
@@ -107,7 +108,12 @@ func RenderCardPane(card store.Card, cardIdx, total int, showBack, focused bool,
 	boxWidth, boxHeight, innerWidth, innerHeight := getSizes(width, height)
 
 	header := headerStyle.Render(fmt.Sprintf("[1] Card %d/%d - %s", displayNum, total, sideLabel))
-	footer := FooterStyle.Width(boxWidth - 13).Render(" ← prev ·  → next · f flip · s save · q quit")
+
+	footerText := " ← prev ·  → next · f flip · s save · q quit"
+	if !focused {
+		footerText = ""
+	}
+	footer := FooterStyle.Width(boxWidth - 13).Render(footerText)
 
 	bodyArea := lipgloss.NewStyle().
 		Width(innerWidth).
@@ -115,7 +121,12 @@ func RenderCardPane(card store.Card, cardIdx, total int, showBack, focused bool,
 		Align(lipgloss.Center, lipgloss.Center).
 		Render(cardStyle.Render(bodyText))
 
-	favorites := FooterStyle.Width(13).Align(lipgloss.Right).Render("[4] Favorites ")
+	favoriteText := "[4] Favorites "
+	if !focused {
+		favoriteText = ""
+	}
+	favorites := FooterStyle.Width(13).Align(lipgloss.Right).Render(favoriteText)
+
 	footerLine := lipgloss.JoinHorizontal(lipgloss.Bottom, footer, favorites)
 	content := lipgloss.JoinVertical(lipgloss.Left, header, "", bodyArea, "", footerLine)
 
@@ -172,7 +183,13 @@ func RenderDeckPane(list []store.Category, selectedDeck int8, focused bool, widt
 	boxWidth, boxHeight, innerWidth, _ := getSizes(width, height)
 
 	body := strings.Join(rows, "\n")
-	footer := FooterStyle.Width(boxWidth).Render("↑ up · ↓ down")
+
+	footerText := "↑ up · ↓ down"
+	if !focused {
+		footerText = ""
+	}
+	footer := FooterStyle.Width(boxWidth).Align(lipgloss.Center).Render(footerText)
+
 	bodyArea := lipgloss.NewStyle().
 		Width(innerWidth).
 		Align(lipgloss.Left, lipgloss.Top).
@@ -248,7 +265,13 @@ func RenderThemePane(list []store.Theme, selectedTheme int8, focused bool, width
 	boxWidth, boxHeight, innerWidth, _ := getSizes(width, height)
 
 	body := strings.Join(rows, "\n")
-	footer := FooterStyle.Width(boxWidth).Render("↑ / ↓ navigate · o open 🌐 ")
+
+	footerText := "↑ / ↓ navigate · o open 🌐 "
+	if !focused {
+		footerText = ""
+	}
+	footer := FooterStyle.Width(boxWidth).Align(lipgloss.Center).Render(footerText)
+
 	bodyArea := lipgloss.NewStyle().
 		Width(innerWidth).
 		Align(lipgloss.Left, lipgloss.Top).
@@ -282,8 +305,10 @@ func RenderSplitView(view ViewState) string {
 
 	var content string
 	if view.FavoriteView {
+		fmt.Fprintf(os.Stderr, "[Fav] with card:%d - %s\n", view.CardIdx, view.Card.Front)
 		content = getFavoriteView(view, cardW+deckW, paneH)
 	} else {
+		fmt.Fprintf(os.Stderr, "[Norm] with card: %d - %s\n", view.CardIdx, view.Card.Front)
 		content = getNormalView(view, cardW, deckW, paneH)
 	}
 	return lipgloss.Place(view.Width, view.Height, lipgloss.Center, lipgloss.Top, content)

@@ -28,6 +28,14 @@ type Card struct {
 	Front    string `json:"f"`
 }
 
+func NewCard() Card {
+	return Card{
+		Category: 0,
+		Back:     "Empty card",
+		Front:    "Category with no cards",
+	}
+}
+
 type Content struct {
 	ThemeID    int8       `json:"theme_id"`
 	Categories []Category `json:"categories"`

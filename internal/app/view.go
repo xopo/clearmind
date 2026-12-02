@@ -17,22 +17,18 @@ func (m Store) View() string {
 }
 
 func (m Store) makeFavoriteView() string {
-	card := store.Card{
-		Category: 0,
-		Back:     "Empty card",
-		Front:    "Category with no cards",
-	}
+	card := store.NewCard()
 
 	cards := m.userData.SavedCards
 	if len(cards) > 0 && m.cardIdx < len(cards) {
 		card = cards[m.cardIdx]
 	} else if len(cards) > 0 {
-		card = cards[0]
+		fmt.Fprintf(os.Stderr, "[Fav view] card idx is wrong %d for cards len %d\n", m.cardIdx, len(cards))
 	}
 
 	view := ui.ViewState{
 		Card:         card,
-		CardIdx:      m.userData.LastFavoriteCard,
+		CardIdx:      m.cardIdx,
 		TotalCards:   len(cards),
 		ShowBack:     m.showBack,
 		SelectedDeck: m.deckIdx,
@@ -45,16 +41,12 @@ func (m Store) makeFavoriteView() string {
 }
 
 func (m Store) makeNormalView() string {
-	card := store.Card{
-		Category: 0,
-		Back:     "Empty card",
-		Front:    "Category with no cards",
-	}
+	card := store.NewCard()
 
 	if len(m.visibleCards) > 0 && m.cardIdx < len(m.visibleCards) {
 		card = m.visibleCards[m.cardIdx]
 	} else {
-		fmt.Fprintf(os.Stderr, "cards len: %d, card idx: %d", len(m.visibleCards), m.cardIdx)
+		fmt.Fprintf(os.Stderr, "[Normal view] cards len: %d, card idx: %d", len(m.visibleCards), m.cardIdx)
 	}
 
 	if m.deckIdx == -1 && len(m.userData.SavedCards) > 0 {

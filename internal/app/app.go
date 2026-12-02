@@ -46,15 +46,20 @@ func New(deck store.DeckData) Store {
 			cards = append(cards, c)
 		}
 	}
+	focus := store.PaneCards
+	if userData.ShowFavorite {
+		focus = store.PaneFavorites
+	}
 
 	return Store{
-		cardIdx:      lastHistory.LastCardIndex,
-		deck:         deck,
-		deckIdx:      lastHistory.LastDeckIndex,
-		themeIdx:     lastHistory.ThemeID,
-		focusPane:    store.PaneCards,
-		visibleCards: cards,
-		userData:     userData,
+		cardIdx:       lastHistory.LastCardIndex,
+		deck:          deck,
+		deckIdx:       lastHistory.LastDeckIndex,
+		themeIdx:      lastHistory.ThemeID,
+		focusPane:     focus,
+		visibleCards:  cards,
+		userData:      userData,
+		viewFavorites: userData.ShowFavorite,
 	}
 }
 
@@ -99,6 +104,10 @@ func (m *Store) GetSelectedDeck() int8 {
 
 func (m Store) IsDeckFocused(pane store.FocusPane) bool {
 	return m.focusPane == pane
+}
+
+func (m *Store) psersistView() {
+	m.userData.PersistView(m.viewFavorites)
 }
 
 func (m *Store) setVisibleCards() {
@@ -251,5 +260,7 @@ func (m *Store) swapFavoriteView() {
 		m.focusPane = store.PaneCards
 	}
 
+	fmt.Fprintf(os.Stderr, "swap favorites %t", m.viewFavorites)
 	m.setVisibleCards()
+	m.psersistView()
 }

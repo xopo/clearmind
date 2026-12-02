@@ -19,10 +19,10 @@ func (m Store) handleFavoriteskeys(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case "f", " ":
 			m.flipCard()
 			return m, nil
-		case "r", "S":
+		case "r":
 			m.removeCard()
 			return m, nil
-		case "F", "1":
+		case "esc":
 			m.swapFavoriteView()
 			return m, nil
 		}
@@ -83,7 +83,6 @@ func (m Store) handleThemeKeys(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case "k", "up":
 			m.prevTheme()
 			return m, nil
-
 		case "o":
 			m.openThemeInBrowser()
 			return m, nil
@@ -94,6 +93,7 @@ func (m Store) handleThemeKeys(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m Store) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	inFavMode := m.focusPane == store.PaneFavorites
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.Width = msg.Width
@@ -105,13 +105,19 @@ func (m Store) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case "q", "ctrl+c":
 			return m, tea.Quit
 		case "1":
-			m.setPane("1")
+			if !inFavMode {
+				m.setPane("1")
+			}
 			return m, nil
 		case "2":
-			m.setPane("2")
+			if !inFavMode {
+				m.setPane("2")
+			}
 			return m, nil
 		case "3":
-			m.setPane("3")
+			if !inFavMode {
+				m.setPane("3")
+			}
 			return m, nil
 		case "tab":
 			m.nextPane()
