@@ -7,7 +7,7 @@
     },
     {
       "id": 2,
-      "title": "Flash Cards",
+      "title": "Awakening Flash Cards",
       "file": "flash-cards.html"
     },
     {
@@ -20,7 +20,6 @@
     {
       "theme_id": 2,
       "categories": [
-        { "id": 0, "title": "Favorite" },
         { "id": 1, "title": "Actuality & Story" },
         { "id": 2, "title": "Beauty & Celebration" },
         { "id": 3, "title": "Body & Emotion" },
@@ -2297,7 +2296,6 @@
     {
       "theme_id": 1,
       "categories": [
-        { "id": 0, "title": "Favorite" },
         {
           "id": 1,
           "title": "Direct experience"
@@ -2825,7 +2823,6 @@
     {
       "theme_id": 3,
       "categories": [
-        { "id": 0, "title": "Favorite" },
         {
           "id": 1,
           "title": "Messages, approval & social meaning"

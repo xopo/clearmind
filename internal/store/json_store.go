@@ -30,8 +30,6 @@ func validateDeck(deck DeckData) error {
 	}
 
 	for _, c := range deck.Content {
-		fmt.Printf("\n\t Content %v\n ", c.ThemeID)
-
 		if len(c.Cards) == 0 {
 			return fmt.Errorf("no cards found")
 		}

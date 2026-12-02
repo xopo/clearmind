@@ -3,8 +3,10 @@ package disk
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 
 	"clearmind/internal/store"
 )
@@ -14,30 +16,82 @@ const (
 	appName      = "clearmind"
 )
 
+type History struct {
+	LastDeckIndex int8 `json:"last_deck"`
+	LastCardIndex int  `json:"last_card_index"` // index based
+	ThemeID       int8 `json:"theme_id"`
+}
+
 type UserData struct {
-	LastCardIndex int          `json:"last_card_index"`
-	LastDeck      int8         `json:"last_deck"`  // index based
-	LastTheme     int8         `json:"last_theme"` // index based
-	SavedCards    []store.Card `json:"saved_cards"`
+	LastTheme        int8         `json:"last_theme"` // index based
+	LastDeck         int8         `json:"last_deck"`
+	History          []History    `json:"history"`
+	LastFavoriteCard int          `json:"last_history_card"`
+	SavedCards       []store.Card `json:"saved_cards"`
 }
 
-// SetTheme and reset LastDeck and last card index
-func (ud *UserData) SetTheme(idx int8) {
-	ud.LastTheme = idx
-	ud.LastDeck = 0
-	ud.LastCardIndex = 0
+func (ud UserData) LastHistory() (entry History, found bool) {
+	for _, h := range ud.History {
+		if h.ThemeID == ud.LastTheme && h.LastDeckIndex == ud.LastDeck {
+			return h, true
+		}
+	}
+	return
 }
 
-// SetDeck and reset last card index
-func (ud *UserData) SetDeck(idx int8) {
-	ud.LastDeck = idx
-	ud.LastCardIndex = 0
-	_ = Save(*ud)
+func (ud *UserData) UpdateFavoriteCard(idx int) {
+	ud.LastFavoriteCard = idx
+
+	if err := Save(*ud); err != nil {
+		fmt.Fprintln(os.Stderr, "Problem saving history", err)
+	}
 }
 
-func (ud *UserData) SetCard(idx int) {
-	ud.LastCardIndex = idx
-	_ = Save(*ud)
+// UpdateDeckHistory always save history to top
+func (ud *UserData) UpdateDeckHistory(h History) {
+	// find same history element
+	existingIdx := slices.IndexFunc(ud.History, func(item History) bool {
+		return item.ThemeID == h.ThemeID && item.LastDeckIndex == h.LastDeckIndex
+	})
+
+	if existingIdx > 0 {
+		// delete from old slice
+		ud.History = slices.Delete(ud.History, existingIdx, existingIdx+1)
+	}
+
+	// Append all other after this updated history element
+	ud.History = append([]History{h}, ud.History...)
+
+	ud.LastDeck = h.LastDeckIndex
+	ud.LastTheme = h.ThemeID
+	if err := Save(*ud); err != nil {
+		fmt.Fprintln(os.Stderr, "Problem saving history", err)
+	}
+}
+
+func (ud *UserData) GetDeckHistory(themeID, deckIdx int8) int {
+	if deckIdx == 0 {
+		// All Cards virtual deck has no history
+		return 0
+	}
+
+	for _, h := range ud.History {
+		if h.ThemeID == themeID && h.LastDeckIndex == deckIdx {
+			return h.LastCardIndex
+		}
+	}
+
+	return 0
+}
+
+// GetThemeState get first form history - is not accurate but it is what it is
+func (ud *UserData) GetThemeState(themeIdx int8) (deckIdx int8, cardIdx int) {
+	for _, h := range ud.History {
+		if h.ThemeID == themeIdx {
+			return h.LastDeckIndex, h.LastCardIndex
+		}
+	}
+	return 0, 0
 }
 
 func (ud *UserData) AddCard(card store.Card) {
@@ -81,40 +135,40 @@ func dataPath() (string, error) {
 	return filepath.Join(appDir, appName+".json"), nil
 }
 
-func Load() (UserData, error) {
+func Load() (*UserData, error) {
 	path, err := dataPath()
 	if err != nil {
-		return UserData{}, err
+		return nil, err
 	}
 
 	data, err := os.ReadFile(path)
 	if err != nil {
 		if os.IsNotExist(err) {
-			userData := UserData{
-				LastDeck:   -1,
+			userData := &UserData{
 				SavedCards: []store.Card{},
 			}
 
-			if err := Save(userData); err != nil {
-				return UserData{}, err
+			if err := Save(*userData); err != nil {
+				return nil, err
 			}
 
 			return userData, nil
 		}
-		return UserData{}, err
+
+		return nil, err
 	}
 
 	var userData UserData
 
 	if err := json.Unmarshal(data, &userData); err != nil {
-		return UserData{}, err
+		return nil, err
 	}
 
 	if userData.SavedCards == nil {
 		userData.SavedCards = []store.Card{}
 	}
 
-	return userData, nil
+	return &userData, nil
 }
 
 func Save(userData UserData) error {
@@ -131,10 +185,13 @@ func Save(userData UserData) error {
 	return os.WriteFile(path, data, 0o644)
 }
 
-func GetUserData() UserData {
+func GetUserData() *UserData {
 	data, err := Load()
 	if err != nil {
-		return UserData{LastDeck: -1, LastTheme: -1, SavedCards: []store.Card{}}
+		return &UserData{
+			LastTheme:  -1,
+			SavedCards: []store.Card{},
+		}
 	}
 
 	return data

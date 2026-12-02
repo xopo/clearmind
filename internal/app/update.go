@@ -6,10 +6,94 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 )
 
-func (m Store) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	isDeckPane := m.focusPane == store.PaneDecks
-	isCardPane := m.focusPane == store.PaneCards
+func (m Store) handleFavoriteskeys(msg tea.Msg) (tea.Model, tea.Cmd) {
+	switch msg := msg.(type) {
+	case tea.KeyMsg:
+		switch msg.String() {
+		case "l", "right":
+			m.nextCard()
+			return m, nil
+		case "h", "left":
+			m.prevCard()
+			return m, nil
+		case "f", " ":
+			m.flipCard()
+			return m, nil
+		case "r", "S":
+			m.removeCard()
+			return m, nil
+		case "F", "1":
+			m.swapFavoriteView()
+			return m, nil
+		}
+	}
+	return m, nil
+}
 
+func (m Store) handleCardKeys(msg tea.Msg) (tea.Model, tea.Cmd) {
+	switch msg := msg.(type) {
+	case tea.KeyMsg:
+		switch msg.String() {
+		case "l", "right":
+			m.nextCard()
+			return m, nil
+		case "h", "left":
+			m.prevCard()
+			return m, nil
+		case "f", " ":
+			m.flipCard()
+			return m, nil
+		case "s", "S":
+			m.saveCard()
+			return m, nil
+		case "r":
+			m.removeCard()
+			return m, nil
+		case "F", "4":
+			m.swapFavoriteView()
+			return m, nil
+		}
+	}
+	return m, nil
+}
+
+func (m Store) handleDeckKeys(msg tea.Msg) (tea.Model, tea.Cmd) {
+	switch msg := msg.(type) {
+	case tea.KeyMsg:
+		switch msg.String() {
+		case "j", "down":
+			m.nextCategory()
+			return m, nil
+		case "k", "up":
+			m.prevCategory()
+			return m, nil
+		}
+	}
+
+	return m, nil
+}
+
+func (m Store) handleThemeKeys(msg tea.Msg) (tea.Model, tea.Cmd) {
+	switch msg := msg.(type) {
+	case tea.KeyMsg:
+		switch msg.String() {
+		case "j", "down":
+			m.nextTheme()
+			return m, nil
+		case "k", "up":
+			m.prevTheme()
+			return m, nil
+
+		case "o":
+			m.openThemeInBrowser()
+			return m, nil
+		}
+	}
+
+	return m, nil
+}
+
+func (m Store) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.Width = msg.Width
@@ -26,45 +110,24 @@ func (m Store) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case "2":
 			m.setPane("2")
 			return m, nil
-		case "l", "right":
-			if isCardPane {
-				m.nextCard()
-			}
-			return m, nil
-		case "h", "left":
-			if isCardPane {
-				m.prevCard()
-			}
-			return m, nil
-		case "f", " ":
-			if isCardPane {
-				m.flipCard()
-			}
-			return m, nil
-		case "s", "S":
-			if isCardPane {
-				m.saveCard()
-			}
-			return m, nil
-		case "r":
-			if isCardPane{
-				m.removeCard()
-			}
-		case "j", "down":
-			if isDeckPane {
-				m.nextCategory()
-			}
-			return m, nil
-		case "k", "up":
-			if isDeckPane {
-				m.prevCategory()
-			}
+		case "3":
+			m.setPane("3")
 			return m, nil
 		case "tab":
 			m.nextPane()
 			return m, nil
 		}
+	}
 
+	switch m.focusPane {
+	case store.PaneCards:
+		return m.handleCardKeys(msg)
+	case store.PaneDecks:
+		return m.handleDeckKeys(msg)
+	case store.PaneThemes:
+		return m.handleThemeKeys(msg)
+	case store.PaneFavorites:
+		return m.handleFavoriteskeys(msg)
 	}
 
 	return m, nil

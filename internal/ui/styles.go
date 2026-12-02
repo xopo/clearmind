@@ -26,7 +26,7 @@ var (
 			BorderForeground(InnerBorderColor)
 
 	FooterStyle = lipgloss.NewStyle().
-			Align(lipgloss.Center).
+			Align(lipgloss.Left).
 			Foreground(MutedColor).
 			BorderTop(true).
 			BorderStyle(lipgloss.NormalBorder()).

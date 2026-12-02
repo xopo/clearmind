@@ -7,6 +7,8 @@ type FocusPane int
 const (
 	PaneCards FocusPane = iota
 	PaneDecks
+	PaneThemes
+	PaneFavorites
 )
 
 type Theme struct {
