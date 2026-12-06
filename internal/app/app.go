@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 
+	"clearmind/data"
 	"clearmind/internal/disk"
 	"clearmind/internal/store"
 
@@ -230,18 +231,35 @@ func (m *Store) nextPane() {
 
 func (m *Store) openThemeInBrowser() {
 	var page string
-searchidx:
 	for idx, theme := range m.deck.Themes {
 		if idx == int(m.themeIdx) {
 			page = theme.File
-			break searchidx
 		}
 	}
 
-	page = filepath.Join("data", "sources", page)
+	raw, err := data.Sources.ReadFile("sources/" + page)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "error reading the page %q, err:%q\n", page, err)
+		return
+	}
 
-	if err := exec.Command("open", page).Start(); err != nil {
+	var base string
+	base, err = os.UserConfigDir()
+	if err != nil {
+		base = os.TempDir()
+	}
+
+	sourcePath := filepath.Join(base, "sources")
+	os.MkdirAll(sourcePath, 0o755)
+	fullContentPath := filepath.Join(sourcePath, page)
+	if err := os.WriteFile(fullContentPath, raw, 0o644); err != nil {
+		// silent return, cannot open to do
+		return
+	}
+
+	if err := exec.Command("open", fullContentPath).Start(); err != nil {
 		fmt.Fprintf(os.Stderr, "error opening page:%q in browser with err %q", page, err)
+		return
 	}
 }
 
