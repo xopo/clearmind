@@ -6,7 +6,10 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
+	"strings"
 
+	"clearmind/data"
 	"clearmind/internal/disk"
 	"clearmind/internal/store"
 
@@ -230,18 +233,53 @@ func (m *Store) nextPane() {
 
 func (m *Store) openThemeInBrowser() {
 	var page string
-searchidx:
 	for idx, theme := range m.deck.Themes {
 		if idx == int(m.themeIdx) {
 			page = theme.File
-			break searchidx
 		}
 	}
 
-	page = filepath.Join("data", "sources", page)
+	if len(strings.TrimSpace(page)) == 0 {
+		return
+	}
 
-	if err := exec.Command("open", page).Start(); err != nil {
-		fmt.Fprintf(os.Stderr, "error opening page:%q in browser with err %q", page, err)
+	raw, err := data.Sources.ReadFile("sources/" + page)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "error reading the page %q, err:%q\n", page, err)
+		return
+	}
+
+	var base string
+	base, err = os.UserCacheDir()
+	if err != nil {
+		base = os.TempDir()
+	}
+
+	sourcePath := filepath.Join(base, "sources")
+	if err := os.MkdirAll(sourcePath, 0o755); err != nil {
+		fmt.Fprintf(os.Stderr, "cannot create path %q, err: %q\n", sourcePath, err)
+	}
+
+	fullContentPath := filepath.Join(sourcePath, page)
+
+	if err := os.WriteFile(fullContentPath, raw, 0o644); err != nil {
+		fmt.Fprintf(os.Stderr, "error writing content to %s, err: %q\n", fullContentPath, err)
+		return
+	}
+
+	var opencmd string
+	switch runtime.GOOS {
+	case "darwin":
+		opencmd = "open"
+	case "linux":
+		opencmd = "xdg-open"
+	case "windows":
+		opencmd = "rundll32 url.dll"
+	}
+
+	if err := exec.Command(opencmd, fullContentPath).Start(); err != nil {
+		// Skip displaying err. it content
+		return
 	}
 }
 
