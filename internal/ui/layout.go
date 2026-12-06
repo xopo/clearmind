@@ -2,7 +2,6 @@ package ui
 
 import (
 	"fmt"
-	"os"
 	"strings"
 
 	"clearmind/internal/store"
@@ -11,18 +10,18 @@ import (
 )
 
 type ViewState struct {
-	Card          store.Card
-	CardIdx       int
-	TotalCards    int
-	ShowBack      bool
-	Categories    []store.Category
-	SelectedDeck  int8
-	SelectedTheme int8
-	FocusPane     store.FocusPane
-	Themes        []store.Theme
-	Width         int
-	Height        int
-	FavoriteView  bool
+	Card         store.Card
+	CardIdx      int
+	TotalCards   int
+	ShowBack     bool
+	Categories   []store.Category
+	DeckIndex    int8
+	ThemeIndex   int8
+	FocusPane    store.FocusPane
+	Themes       []store.Theme
+	Width        int
+	Height       int
+	FavoriteView bool
 }
 
 func getSizes(width, height int) (boxWidth, boxHeight, innerWidth, innerHeight int) {
@@ -32,51 +31,6 @@ func getSizes(width, height int) (boxWidth, boxHeight, innerWidth, innerHeight i
 	innerHeight = max(boxHeight-4, 1)
 
 	return
-}
-
-func RenderFavorites(card store.Card, cardIdx, total int, showBack bool, width, height int) string {
-	bodyText := card.Front
-	sideLabel := "Front"
-	cardStyle := CardBodyStyle
-
-	if showBack {
-		bodyText = card.Back
-		sideLabel = "Back"
-		cardStyle = CardBodyStyle.Foreground(CardBackColor)
-	}
-
-	if total == 0 {
-		bodyText = "No cards available"
-	}
-
-	displayNum := 0
-
-	if total > 0 {
-		displayNum = cardIdx + 1
-	}
-
-	header := HeaderStyle.
-		Foreground(ActiveHeaderColor).
-		Render(fmt.Sprintf("[4] Favorite Cards %d/%d - %s", displayNum, total, sideLabel))
-
-	footer := FooterStyle.Width(width - 13).Render(" ← prev ·  → next · f flip · r remove · q quit")
-
-	_, boxHeight, _, innerHeight := getSizes(width, height)
-
-	bodyArea := lipgloss.NewStyle().
-		Width(width).
-		Height(innerHeight).
-		Align(lipgloss.Center, lipgloss.Center).
-		Render(cardStyle.Render(bodyText))
-
-	favorites := FooterStyle.Width(13).Align(lipgloss.Right).Render("ESC - back")
-	footerLine := lipgloss.JoinHorizontal(lipgloss.Bottom, footer, favorites)
-	content := lipgloss.JoinVertical(lipgloss.Left, header, "", bodyArea, "", footerLine)
-
-	return CardBoxStyle.BorderForeground(InactiveColor).
-		Width(width).
-		Height(boxHeight).
-		Render(content)
 }
 
 func RenderCardPane(card store.Card, cardIdx, total int, showBack, focused bool, width, height int) string {
@@ -121,7 +75,7 @@ func RenderCardPane(card store.Card, cardIdx, total int, showBack, focused bool,
 		Align(lipgloss.Center, lipgloss.Center).
 		Render(cardStyle.Render(bodyText))
 
-	favoriteText := "[4] Favorites "
+	favoriteText := "F - Favorites "
 	if !focused {
 		favoriteText = ""
 	}
@@ -141,7 +95,7 @@ func RenderDeckPane(list []store.Category, selectedDeck int8, focused bool, widt
 
 	deckInfo := ""
 	if selectedDeck > -1 {
-		deckInfo = fmt.Sprintf("%v/%d", selectedDeck+1, len(list))
+		deckInfo = fmt.Sprintf("%v/%d", selectedDeck, len(list))
 	}
 
 	headerStyle := HeaderStyle
@@ -156,12 +110,12 @@ func RenderDeckPane(list []store.Category, selectedDeck int8, focused bool, widt
 		selectedStyle = selectedStyle.Foreground(AccentColor)
 	}
 
-	minD, maxD := getListWindow(int(selectedDeck), len(list)-1, 8)
+	minD, maxD := getListWindow(int(selectedDeck), len(list), 8)
 
 	header := headerStyle.Render(fmt.Sprintf("[2] Decks %s", deckInfo))
 
 	var rows []string
-	if selectedDeck < 5 {
+	if selectedDeck < 6 {
 		if selectedDeck == 0 {
 			rows = append(rows, selectedStyle.Render("> All Cards"))
 		} else {
@@ -206,8 +160,12 @@ func RenderDeckPane(list []store.Category, selectedDeck int8, focused bool, widt
 		Render(content)
 }
 
+// getListWindow - get the margins of interval to display
+// min - lower margin
+// max - upper margin
+// - it will only display what is visible
 func getListWindow(selected, total, size int) (min, max int) {
-	if total < size {
+	if total < size-1 {
 		return 0, total
 	}
 
@@ -303,40 +261,35 @@ func RenderSplitView(view ViewState) string {
 			Render("⚠️ Terminall it too small\nPlease increase your pane height")
 	}
 
-	var content string
 	if view.FavoriteView {
-		fmt.Fprintf(os.Stderr, "[Fav] with card:%d - %s\n", view.CardIdx, view.Card.Front)
-		content = getFavoriteView(view, cardW+deckW, paneH)
-	} else {
-		fmt.Fprintf(os.Stderr, "[Norm] with card: %d - %s\n", view.CardIdx, view.Card.Front)
-		content = getNormalView(view, cardW, deckW, paneH)
+		cardW = totalW
 	}
-	return lipgloss.Place(view.Width, view.Height, lipgloss.Center, lipgloss.Top, content)
+	return lipgloss.Place(
+		view.Width,
+		view.Height,
+		lipgloss.Center,
+		lipgloss.Top,
+		renderView(view, cardW, deckW, paneH, view.FavoriteView),
+	)
 }
 
-func getFavoriteView(view ViewState, width, height int) string {
-	return RenderFavorites(
-		view.Card,
-		view.CardIdx,
-		view.TotalCards,
-		view.ShowBack,
-		width, height)
-}
+func renderView(view ViewState, cardWidth, deckWidth, height int, onlyCard bool) string {
+	deckPane, themePane := "", ""
+	if !onlyCard {
+		deckPane = RenderDeckPane(
+			view.Categories,
+			view.DeckIndex,
+			view.FocusPane == store.PaneDecks,
+			deckWidth, 16,
+		)
 
-func getNormalView(view ViewState, cardWidth, deckWidth, height int) string {
-	deckPane := RenderDeckPane(
-		view.Categories,
-		view.SelectedDeck,
-		view.FocusPane == store.PaneDecks,
-		deckWidth, 16,
-	)
-
-	themePane := RenderThemePane(
-		view.Themes,
-		view.SelectedTheme,
-		view.FocusPane == store.PaneThemes,
-		deckWidth, 8,
-	)
+		themePane = RenderThemePane(
+			view.Themes,
+			view.ThemeIndex,
+			view.FocusPane == store.PaneThemes,
+			deckWidth, 8,
+		)
+	}
 
 	cardPane := RenderCardPane(
 		view.Card,

@@ -66,7 +66,7 @@ func (ud *UserData) UpdateDeckHistory(h History) {
 		return item.ThemeID == h.ThemeID && item.LastDeckIndex == h.LastDeckIndex
 	})
 
-	if existingIdx > 0 {
+	if existingIdx > -1 {
 		// delete from old slice
 		ud.History = slices.Delete(ud.History, existingIdx, existingIdx+1)
 	}
@@ -106,6 +106,7 @@ func (ud *UserData) GetThemeState(themeIdx int8) (deckIdx int8, cardIdx int) {
 	return 0, 0
 }
 
+// AddCard to Favorites. It will always be the last in order to find it quickly
 func (ud *UserData) AddCard(card store.Card) {
 	for _, c := range ud.SavedCards {
 		if c.Front == card.Front {
@@ -114,7 +115,11 @@ func (ud *UserData) AddCard(card store.Card) {
 	}
 
 	card.Category = CustomDeckID
-	ud.SavedCards = append(ud.SavedCards, card)
+	cards := []store.Card{card}
+
+	cards = append(cards, ud.SavedCards...)
+
+	ud.SavedCards = cards
 
 	_ = Save(*ud)
 }
@@ -122,10 +127,8 @@ func (ud *UserData) AddCard(card store.Card) {
 func (ud *UserData) RemoveCard(card store.Card) {
 	var keepCards []store.Card
 	for _, c := range ud.SavedCards {
-		if c.Front == card.Front {
-			continue
-		} else {
-			keepCards = append(keepCards, card)
+		if c.Front != card.Front {
+			keepCards = append(keepCards, c)
 		}
 	}
 

@@ -1,70 +1,66 @@
 package app
 
 import (
-	"fmt"
-	"os"
-
 	"clearmind/internal/store"
 	"clearmind/internal/ui"
 )
 
+// View is the place where things are displayed, nothing should be mutated at this stge
 func (m Store) View() string {
 	if m.viewFavorites {
-		return m.makeFavoriteView()
+		return m.displayFavoriteView()
 	}
 
-	return m.makeNormalView()
+	return m.displayNormalView()
 }
 
-func (m Store) makeFavoriteView() string {
+func (m Store) displayFavoriteView() string {
 	card := store.NewCard()
 
-	cards := m.userData.SavedCards
-	if len(cards) > 0 && m.cardIdx < len(cards) {
-		card = cards[m.cardIdx]
-	} else if len(cards) > 0 {
-		fmt.Fprintf(os.Stderr, "[Fav view] card idx is wrong %d for cards len %d\n", m.cardIdx, len(cards))
+	m.visibleCards = m.userData.SavedCards
+	if len(m.visibleCards) > 0 && m.cardIdx < len(m.visibleCards) {
+		card = m.visibleCards[m.cardIdx]
 	}
 
 	view := ui.ViewState{
-		Card:         card,
-		CardIdx:      m.cardIdx,
-		TotalCards:   len(cards),
-		ShowBack:     m.showBack,
-		SelectedDeck: m.deckIdx,
-		FocusPane:    m.focusPane,
-		Width:        m.Width, Height: m.Height,
+		Card:       card,
+		CardIdx:    m.cardIdx,
+		TotalCards: len(m.visibleCards),
+		ShowBack:   m.showBack,
+		DeckIndex:  m.deckIdx,
+		FocusPane:  m.focusPane,
+		Width:      m.Width, Height: m.Height,
 		FavoriteView: m.viewFavorites,
 	}
 
 	return ui.RenderSplitView(view)
 }
 
-func (m Store) makeNormalView() string {
+// displayNormalView - all should be in place here
+// I should not make here which is the
+func (m Store) displayNormalView() string {
 	card := store.NewCard()
 
 	if len(m.visibleCards) > 0 && m.cardIdx < len(m.visibleCards) {
 		card = m.visibleCards[m.cardIdx]
-	} else {
-		fmt.Fprintf(os.Stderr, "[Normal view] cards len: %d, card idx: %d", len(m.visibleCards), m.cardIdx)
 	}
 
-	if m.deckIdx == -1 && len(m.userData.SavedCards) > 0 {
-		m.cardIdx = 0
-	}
+	themeId := m.deck.GetThemeID(m.themeIdx)
+	categories := m.deck.GetCategoriesByThemeID(themeId)
 
 	view := ui.ViewState{
-		Card:          card,
-		CardIdx:       m.cardIdx,
-		TotalCards:    len(m.visibleCards),
-		ShowBack:      m.showBack,
-		SelectedDeck:  m.deckIdx,
-		SelectedTheme: m.themeIdx,
-		Categories:    m.deck.Content[max(m.themeIdx, 0)].Categories,
-		Themes:        m.deck.Themes,
-		FocusPane:     m.focusPane,
-		Width:         m.Width, Height: m.Height,
+		Card:       card,
+		CardIdx:    m.cardIdx,
+		DeckIndex:  m.deckIdx,
+		ThemeIndex: m.themeIdx,
+		TotalCards: len(m.visibleCards),
+		ShowBack:   m.showBack,
+		Categories: categories,
+		Themes:     m.deck.Themes,
+		FocusPane:  m.focusPane,
+		Width:      m.Width, Height: m.Height,
 		FavoriteView: m.viewFavorites,
 	}
+
 	return ui.RenderSplitView(view)
 }

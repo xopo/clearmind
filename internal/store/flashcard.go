@@ -50,3 +50,37 @@ type DeckData struct {
 func SampleDeckData() DeckData {
 	return DeckData{}
 }
+
+func (dd DeckData) GetContent(lastTheme int8) Content {
+	themeID := dd.GetThemeID(lastTheme)
+
+	var content Content
+	for _, c := range dd.Content {
+		if c.ThemeID == themeID {
+			content = c
+		}
+	}
+
+	return content
+}
+
+func (dd DeckData) GetThemeID(themeIdx int8) int8 {
+	var theme Theme
+	for idx, t := range dd.Themes {
+		if idx == int(themeIdx) {
+			theme = t
+		}
+	}
+
+	return theme.ID
+}
+
+func (dd DeckData) GetCategoriesByThemeID(themeID int8) []Category {
+	for _, cat := range dd.Content {
+		if cat.ThemeID == themeID {
+			return cat.Categories
+		}
+	}
+
+	return nil
+}

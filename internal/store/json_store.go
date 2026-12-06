@@ -41,7 +41,6 @@ func validateDeck(deck DeckData) error {
 
 		for i, card := range c.Cards {
 			if strings.TrimSpace(card.Back) == "" || strings.TrimSpace(card.Front) == "" {
-				fmt.Printf("\n\n %#v\n", card)
 				return fmt.Errorf("card at index %d missing text or prompt", i)
 			}
 
