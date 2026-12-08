@@ -43,7 +43,7 @@ func RenderCardPane(card store.Card, cardIdx, total int, showBack, focused bool,
 		}
 	}
 
-	if cardIsFav {
+	if cardIsFav && !isFavView {
 		favDisplay = lipgloss.NewStyle().Render("⭐️  ")
 	}
 

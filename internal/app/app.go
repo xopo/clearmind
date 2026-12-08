@@ -154,17 +154,21 @@ func (m *Store) saveCard() {
 	if found {
 		m.userData.AddCard(card)
 	}
-
-	m.setVisibleCards()
-	m.updateHistory()
 }
 
 func (m Store) currentCard() (card store.Card, found bool) {
-	if m.cardIdx < 0 || m.cardIdx > len(m.visibleCards) {
+	var cards []store.Card
+	switch m.viewFavorites {
+	case true:
+		cards = m.userData.SavedCards
+	default:
+		cards = m.visibleCards
+	}
+	if m.cardIdx < 0 || cards == nil || m.cardIdx > len(cards) {
 		return store.NewCard(), false
 	}
 
-	return m.visibleCards[m.cardIdx], true
+	return cards[m.cardIdx], true
 }
 
 func (m *Store) removeCard() {
@@ -172,10 +176,12 @@ func (m *Store) removeCard() {
 
 	if found {
 		m.userData.RemoveCard(card)
+		m.setVisibleCards()
+		m.updateHistory()
+		if m.viewFavorites && len(m.userData.SavedCards) > 0 {
+			m.cardIdx = max(m.cardIdx-1, 0)
+		}
 	}
-
-	m.setVisibleCards()
-	m.updateHistory()
 }
 
 func (m Store) updateHistory() {
