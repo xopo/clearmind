@@ -20,7 +20,13 @@ func (m Store) handleCardKeys(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.flipCard()
 			return m, nil
 		case "s", "S":
+			if m.viewFavorites {
+				return m, nil
+			}
 			m.saveCard()
+			return m, nil
+		case "d":
+			m.removeCard()
 			return m, nil
 		case "r":
 			m.removeCard()
@@ -79,26 +85,20 @@ func (m Store) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		switch msg.String() {
 		case "q", "ctrl+c":
 			return m, tea.Quit
-		case "1":
-			if !m.viewFavorites {
-				m.setPane("1")
+		case "1", "2", "3", "tab":
+			if m.viewFavorites {
+				return m, nil
 			}
-			return m, nil
-		case "2":
-			if !m.viewFavorites {
-				m.setPane("2")
-			}
-			return m, nil
-		case "3":
-			if !m.viewFavorites {
-				m.setPane("3")
-			}
-			return m, nil
-		case "tab":
-			if !m.viewFavorites {
+			switch msg.String() {
+			case "1":
+				m.focusPane = store.PaneCards
+			case "2":
+				m.focusPane = store.PaneDecks
+			case "3":
+				m.focusPane = store.PaneThemes
+			case "tab":
 				m.nextPane()
 			}
-			return m, nil
 		}
 	}
 
