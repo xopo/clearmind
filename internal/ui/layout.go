@@ -12,16 +12,17 @@ import (
 type ViewState struct {
 	Card         store.Card
 	CardIdx      int
-	TotalCards   int
-	ShowBack     bool
 	Categories   []store.Category
 	DeckIndex    int8
-	ThemeIndex   int8
-	FocusPane    store.FocusPane
-	Themes       []store.Theme
-	Width        int
-	Height       int
+	Favorites    []store.Card
 	FavoriteView bool
+	FocusPane    store.FocusPane
+	Height       int
+	ShowBack     bool
+	ThemeIndex   int8
+	Themes       []store.Theme
+	TotalCards   int
+	Width        int
 }
 
 func getSizes(width, height int) (boxWidth, boxHeight, innerWidth, innerHeight int) {
@@ -33,7 +34,19 @@ func getSizes(width, height int) (boxWidth, boxHeight, innerWidth, innerHeight i
 	return
 }
 
-func RenderCardPane(card store.Card, cardIdx, total int, showBack, focused bool, width, height int) string {
+func RenderCardPane(card store.Card, cardIdx, total int, showBack, focused bool, width, height int, favorites []store.Card, isFavView bool) string {
+	favDisplay := ""
+	cardIsFav := false
+	for _, c := range favorites {
+		if c.Front == card.Front && c.Back == card.Back {
+			cardIsFav = true
+		}
+	}
+
+	if cardIsFav && !isFavView {
+		favDisplay = lipgloss.NewStyle().Render("⭐️  ")
+	}
+
 	bodyText := card.Front
 	sideLabel := "Front"
 	borderColor := InactiveColor
@@ -62,8 +75,16 @@ func RenderCardPane(card store.Card, cardIdx, total int, showBack, focused bool,
 	boxWidth, boxHeight, innerWidth, innerHeight := getSizes(width, height)
 
 	header := headerStyle.Render(fmt.Sprintf("[1] Card %d/%d - %s", displayNum, total, sideLabel))
+	headerWidth := lipgloss.Width(header)
+	savedBox := lipgloss.NewStyle().Width(boxWidth - headerWidth).Align(lipgloss.Right).Render(favDisplay)
+	headerLine := lipgloss.JoinHorizontal(lipgloss.Top, header, savedBox)
 
-	footerText := " ← prev ·  → next · f flip · s save · q quit"
+	saveDelete := "s save"
+	if isFavView || cardIsFav {
+		saveDelete = "d delete"
+	}
+
+	footerText := fmt.Sprintf(" ← prev ·  → next · [space] flip · %s · q quit", saveDelete)
 	if !focused {
 		footerText = ""
 	}
@@ -75,14 +96,20 @@ func RenderCardPane(card store.Card, cardIdx, total int, showBack, focused bool,
 		Align(lipgloss.Center, lipgloss.Center).
 		Render(cardStyle.Render(bodyText))
 
-	favoriteText := "F - Favorites "
-	if !focused {
-		favoriteText = ""
+	favoriteText := ""
+	switch focused {
+	case true:
+		if isFavView {
+			favoriteText = "F - Back"
+		} else if len(favorites) > 0 {
+			favoriteText = "F - Favorites "
+		}
 	}
-	favorites := FooterStyle.Width(13).Align(lipgloss.Right).Render(favoriteText)
 
-	footerLine := lipgloss.JoinHorizontal(lipgloss.Bottom, footer, favorites)
-	content := lipgloss.JoinVertical(lipgloss.Left, header, "", bodyArea, "", footerLine)
+	favoritesBox := FooterStyle.Width(13).Align(lipgloss.Right).Render(favoriteText)
+
+	footerLine := lipgloss.JoinHorizontal(lipgloss.Bottom, footer, favoritesBox)
+	content := lipgloss.JoinVertical(lipgloss.Left, headerLine, "", bodyArea, "", footerLine)
 
 	return CardBoxStyle.BorderForeground(borderColor).
 		Width(boxWidth).
@@ -297,7 +324,9 @@ func renderView(view ViewState, cardWidth, deckWidth, height int, onlyCard bool)
 		view.TotalCards,
 		view.ShowBack,
 		view.FocusPane == store.PaneCards,
-		cardWidth, height)
+		cardWidth, height,
+		view.Favorites,
+		onlyCard)
 
 	rightLayout := lipgloss.JoinVertical(lipgloss.Left, deckPane, themePane)
 

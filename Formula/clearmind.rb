@@ -1,7 +1,7 @@
 class Clearmind < Formula
   desc "TUI flashcard app for investigation"
   homepage "https://github.com/xopo/clearmind"
-  version "1.0.0-beta"
+  version "1.0.1"
   license "MIT"
 
   on_macos do
@@ -20,9 +20,9 @@ class Clearmind < Formula
 
   def install
     if OS.mac?
-      bin.install "clearmind"
+      bin.install "clearmind-darwin-arm64" => "clearmind"
     else
-      bin.install "clearmind-x86" => "clearmind"
+      bin.install "clearmind-linux-amd64" => "clearmind"
     end
   end
 

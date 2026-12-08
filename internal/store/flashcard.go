@@ -5,10 +5,9 @@ package store
 type FocusPane int
 
 const (
-	PaneCards FocusPane = iota
+	PaneCards FocusPane = iota + 1
 	PaneDecks
 	PaneThemes
-	PaneFavorites
 )
 
 type Theme struct {

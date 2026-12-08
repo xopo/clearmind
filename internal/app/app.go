@@ -36,7 +36,7 @@ func New(deck store.DeckData) *Store {
 	userData := disk.GetUserData()
 	lastHistory, _ := userData.LastHistory()
 
-	store := Store{
+	s := Store{
 		cardIdx:       lastHistory.LastCardIndex,
 		deck:          deck,
 		deckIdx:       lastHistory.LastDeckIndex,
@@ -45,8 +45,10 @@ func New(deck store.DeckData) *Store {
 		userData:      userData,
 		viewFavorites: userData.ShowFavorite,
 	}
-	store.setVisibleCards()
-	return &store
+
+	s.setVisibleCards()
+
+	return &s
 }
 
 func (m Store) Init() tea.Cmd {
@@ -59,11 +61,8 @@ func (m *Store) nextTheme() {
 	} else {
 		m.themeIdx = 0
 	}
-	deckIdx, cardIdx := m.userData.GetThemeState(m.themeIdx)
-	m.cardIdx = cardIdx
-	m.deckIdx = deckIdx
-	m.updateHistory()
-	m.setVisibleCards()
+
+	m.afterThemeChange()
 }
 
 func (m *Store) prevTheme() {
@@ -73,6 +72,10 @@ func (m *Store) prevTheme() {
 		m.themeIdx = int8(len(m.deck.Themes) - 1)
 	}
 
+	m.afterThemeChange()
+}
+
+func (m *Store) afterThemeChange() {
 	deckIdx, cardIdx := m.userData.GetThemeState(m.themeIdx)
 	m.cardIdx = cardIdx
 	m.deckIdx = deckIdx
@@ -92,7 +95,7 @@ func (m Store) IsDeckFocused(pane store.FocusPane) bool {
 	return m.focusPane == pane
 }
 
-func (m *Store) psersistView() {
+func (m *Store) persistView() {
 	m.userData.PersistView(m.viewFavorites)
 }
 
@@ -123,6 +126,7 @@ func (m *Store) nextCard() {
 	if m.showBack {
 		m.flipCard()
 	}
+
 	m.updateHistory()
 }
 
@@ -132,9 +136,11 @@ func (m *Store) prevCard() {
 	} else {
 		m.cardIdx = len(m.visibleCards) - 1
 	}
+
 	if m.showBack {
 		m.flipCard()
 	}
+
 	m.updateHistory()
 }
 
@@ -143,23 +149,51 @@ func (m *Store) flipCard() {
 }
 
 func (m *Store) saveCard() {
-	card := m.visibleCards[m.cardIdx]
-	m.userData.AddCard(card)
+	card, found := m.currentCard()
+
+	if found {
+		m.userData.AddCard(card)
+	}
+}
+
+func (m Store) currentCard() (card store.Card, found bool) {
+	var cards []store.Card
+	switch m.viewFavorites {
+	case true:
+		cards = m.userData.SavedCards
+	default:
+		cards = m.visibleCards
+	}
+	if m.cardIdx < 0 || cards == nil || m.cardIdx > len(cards) {
+		return store.NewCard(), false
+	}
+
+	return cards[m.cardIdx], true
 }
 
 func (m *Store) removeCard() {
-	card := m.visibleCards[m.cardIdx]
-	m.userData.RemoveCard(card)
+	card, found := m.currentCard()
+
+	if found {
+		m.userData.RemoveCard(card)
+		m.setVisibleCards()
+		m.updateHistory()
+		if m.viewFavorites && len(m.userData.SavedCards) > 0 {
+			m.cardIdx = max(m.cardIdx-1, 0)
+		}
+	}
 }
 
 func (m Store) updateHistory() {
 	// Skip saving history for all cards or on viewFavorites
-	if m.deckIdx == 0 || m.viewFavorites {
-		if m.viewFavorites {
-			m.userData.UpdateFavoriteCard(m.cardIdx)
-		}
+	if m.viewFavorites {
+		m.userData.UpdateFavoriteCard(m.cardIdx)
 		return
 	}
+	if m.deckIdx == 0 {
+		return
+	}
+
 	m.userData.UpdateDeckHistory(disk.History{
 		LastDeckIndex: m.deckIdx,
 		LastCardIndex: m.cardIdx,
@@ -182,6 +216,11 @@ func (m *Store) nextCategory() {
 		m.deckIdx = 0
 	}
 
+	m.afterCategoryChange()
+}
+
+// afterCategoryChange - move card, update history, set visible
+func (m *Store) afterCategoryChange() {
 	cardIdx := m.userData.GetDeckHistory(m.themeIdx, m.deckIdx)
 	m.cardIdx = cardIdx
 	m.updateHistory()
@@ -192,7 +231,6 @@ func (m *Store) prevCategory() {
 	if m.deckIdx > 0 {
 		m.deckIdx -= 1
 	} else {
-
 		themeID := m.deck.GetThemeID(m.themeIdx)
 		categories := m.deck.GetCategoriesByThemeID(themeID)
 
@@ -200,24 +238,10 @@ func (m *Store) prevCategory() {
 		if categories != nil {
 			catLength = len(categories)
 		}
-		m.deckIdx = int8(catLength) - 1
+		m.deckIdx = int8(catLength)
 	}
 
-	cardIdx := m.userData.GetDeckHistory(m.themeIdx, m.deckIdx)
-	m.cardIdx = cardIdx
-	m.updateHistory()
-	m.setVisibleCards()
-}
-
-func (m *Store) setPane(val string) {
-	switch val {
-	case "1":
-		m.focusPane = store.PaneCards
-	case "2":
-		m.focusPane = store.PaneDecks
-	case "3":
-		m.focusPane = store.PaneThemes
-	}
+	m.afterCategoryChange()
 }
 
 func (m *Store) nextPane() {
@@ -232,14 +256,13 @@ func (m *Store) nextPane() {
 }
 
 func (m *Store) openThemeInBrowser() {
-	var page string
-	for idx, theme := range m.deck.Themes {
-		if idx == int(m.themeIdx) {
-			page = theme.File
-		}
+	if int(m.themeIdx) > len(m.deck.Themes) {
+		return
 	}
 
-	if len(strings.TrimSpace(page)) == 0 {
+	page := m.deck.Themes[m.themeIdx].File
+
+	if strings.TrimSpace(page) == "" {
 		return
 	}
 
@@ -267,27 +290,35 @@ func (m *Store) openThemeInBrowser() {
 		return
 	}
 
-	var opencmd string
+	var cmd *exec.Cmd
 	switch runtime.GOOS {
 	case "darwin":
-		opencmd = "open"
+		cmd = exec.Command("open", fullContentPath)
 	case "linux":
-		opencmd = "xdg-open"
+		cmd = exec.Command("xdg-open", fullContentPath)
 	case "windows":
-		opencmd = "rundll32 url.dll"
+		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", fullContentPath)
+	default:
+		fmt.Fprintf(os.Stderr, "open: unsupported OS")
 	}
 
-	if err := exec.Command(opencmd, fullContentPath).Start(); err != nil {
+	if err := cmd.Start(); err != nil {
 		// Skip displaying err. it content
 		return
 	}
+	go func() {
+		_ = cmd.Wait()
+	}()
 }
 
 func (m *Store) swapFavoriteView() {
 	m.viewFavorites = !m.viewFavorites
+	m.showBack = false
 
 	if m.viewFavorites {
-		m.cardIdx = m.userData.LastFavoriteCard
+		lastFav := max(m.userData.LastFavoriteCard, 0)
+		lastSaved := max(len(m.userData.SavedCards)-1, 0)
+		m.cardIdx = min(lastFav, lastSaved)
 		m.visibleCards = m.userData.SavedCards
 	} else {
 	searchLoop:
@@ -300,5 +331,5 @@ func (m *Store) swapFavoriteView() {
 		}
 		m.setVisibleCards()
 	}
-	m.psersistView()
+	m.persistView()
 }
