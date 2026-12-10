@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fmt"
+	"log"
 	"strings"
 
 	"clearmind/internal/store"
@@ -34,14 +35,19 @@ func getSizes(width, height int) (boxWidth, boxHeight, innerWidth, innerHeight i
 	return
 }
 
-func RenderCardPane(card store.Card, cardIdx, total int, showBack, focused bool, width, height int, favorites []store.Card, isFavView bool) string {
-	favDisplay := ""
-	cardIsFav := false
-	for _, c := range favorites {
+func isFavoriteCard(card store.Card, fav []store.Card) bool {
+	for _, c := range fav {
 		if c.Front == card.Front && c.Back == card.Back {
-			cardIsFav = true
+			return true
 		}
 	}
+
+	return false
+}
+
+func RenderCardPane(card store.Card, cardIdx, total int, showBack, focused bool, width, height int, favorites []store.Card, isFavView bool) string {
+	favDisplay := ""
+	cardIsFav := isFavoriteCard(card, favorites)
 
 	if cardIsFav && !isFavView {
 		favDisplay = lipgloss.NewStyle().Render("⭐️  ")
@@ -85,9 +91,6 @@ func RenderCardPane(card store.Card, cardIdx, total int, showBack, focused bool,
 	}
 
 	footerText := fmt.Sprintf(" ← prev ·  → next · [space] flip · %s · q quit", saveDelete)
-	if !focused {
-		footerText = ""
-	}
 	footer := FooterStyle.Width(boxWidth - 13).Render(footerText)
 
 	bodyArea := lipgloss.NewStyle().
@@ -326,7 +329,8 @@ func renderView(view ViewState, cardWidth, deckWidth, height int, onlyCard bool)
 		view.FocusPane == store.PaneCards,
 		cardWidth, height,
 		view.Favorites,
-		onlyCard)
+		onlyCard,
+	)
 
 	rightLayout := lipgloss.JoinVertical(lipgloss.Left, deckPane, themePane)
 

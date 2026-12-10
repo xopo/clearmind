@@ -3,6 +3,7 @@ package app
 
 import (
 	"fmt"
+	"log"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -79,7 +80,6 @@ func (m *Store) afterThemeChange() {
 	deckIdx, cardIdx := m.userData.GetThemeState(m.themeIdx)
 	m.cardIdx = cardIdx
 	m.deckIdx = deckIdx
-	m.updateHistory()
 	m.setVisibleCards()
 }
 
@@ -103,9 +103,12 @@ func (m *Store) persistView() {
 // based on context get cards from deck
 func (m *Store) setVisibleCards() {
 	if m.viewFavorites {
+		log.Printf("set visible cards as fav")
 		m.visibleCards = m.userData.SavedCards
+		m.cardIdx = m.userData.LastFavoriteCard
 		return
 	}
+	log.Printf("set visible cards as others")
 
 	var cards []store.Card
 	for _, c := range m.deck.GetContent(m.themeIdx).Cards {
@@ -126,8 +129,6 @@ func (m *Store) nextCard() {
 	if m.showBack {
 		m.flipCard()
 	}
-
-	m.updateHistory()
 }
 
 func (m *Store) prevCard() {
@@ -140,8 +141,6 @@ func (m *Store) prevCard() {
 	if m.showBack {
 		m.flipCard()
 	}
-
-	m.updateHistory()
 }
 
 func (m *Store) flipCard() {
@@ -177,7 +176,6 @@ func (m *Store) removeCard() {
 	if found {
 		m.userData.RemoveCard(card)
 		m.setVisibleCards()
-		m.updateHistory()
 		if m.viewFavorites && len(m.userData.SavedCards) > 0 {
 			m.cardIdx = max(m.cardIdx-1, 0)
 		}
@@ -223,7 +221,6 @@ func (m *Store) nextCategory() {
 func (m *Store) afterCategoryChange() {
 	cardIdx := m.userData.GetDeckHistory(m.themeIdx, m.deckIdx)
 	m.cardIdx = cardIdx
-	m.updateHistory()
 	m.setVisibleCards()
 }
 
@@ -312,6 +309,10 @@ func (m *Store) openThemeInBrowser() {
 }
 
 func (m *Store) swapFavoriteView() {
+	if !m.viewFavorites && len(m.userData.SavedCards) == 0 {
+		return
+	}
+
 	m.viewFavorites = !m.viewFavorites
 	m.showBack = false
 

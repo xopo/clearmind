@@ -3,10 +3,9 @@ package disk
 
 import (
 	"encoding/json"
-	"fmt"
+	"log"
 	"os"
 	"path/filepath"
-	"slices"
 
 	"clearmind/internal/store"
 )
@@ -48,36 +47,36 @@ func (ud *UserData) UpdateFavoriteCard(idx int) {
 	ud.LastFavoriteCard = idx
 
 	if err := Save(*ud); err != nil {
-		fmt.Fprintln(os.Stderr, "Problem saving history", err)
+		log.Printf("Problem saving history, err:  %q", err)
 	}
 }
 
 func (ud *UserData) PersistView(favoriteView bool) {
 	ud.ShowFavorite = favoriteView
 	if err := Save(*ud); err != nil {
-		fmt.Fprintln(os.Stderr, "Problem saving history", err)
+		log.Printf("Problem saving history, err:  %q", err)
 	}
 }
 
 // UpdateDeckHistory always save history to top
 func (ud *UserData) UpdateDeckHistory(h History) {
-	// find same history element
-	existingIdx := slices.IndexFunc(ud.History, func(item History) bool {
-		return item.ThemeID == h.ThemeID && item.LastDeckIndex == h.LastDeckIndex
-	})
+	nowStory := make([]History, 0, len(ud.History))
+	nowStory = append(nowStory, h)
 
-	if existingIdx > -1 {
-		// delete from old slice
-		ud.History = slices.Delete(ud.History, existingIdx, existingIdx+1)
+	for _, old := range ud.History {
+		if old.ThemeID == h.ThemeID && old.LastDeckIndex == h.LastDeckIndex {
+			continue
+		}
+
+		nowStory = append(nowStory, old)
 	}
 
-	// Append all other after this updated history element
-	ud.History = append([]History{h}, ud.History...)
+	ud.History = nowStory
 
 	ud.LastDeck = h.LastDeckIndex
 	ud.LastTheme = h.ThemeID
 	if err := Save(*ud); err != nil {
-		fmt.Fprintln(os.Stderr, "Problem saving history", err)
+		log.Printf("Problem saving history, err:  %q", err)
 	}
 }
 
@@ -200,6 +199,7 @@ func Save(userData UserData) error {
 	return os.WriteFile(path, data, 0o644)
 }
 
+// GetUserData - if ShowFavorite but empty SavedCards - set to false
 func GetUserData() *UserData {
 	data, err := Load()
 	if err != nil {
@@ -207,6 +207,10 @@ func GetUserData() *UserData {
 			LastTheme:  -1,
 			SavedCards: []store.Card{},
 		}
+	}
+
+	if data.ShowFavorite && len(data.SavedCards) == 0 {
+		data.ShowFavorite = false
 	}
 
 	return data

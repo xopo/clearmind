@@ -10,15 +10,6 @@ func (m Store) handleCardKeys(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.KeyMsg:
 		switch msg.String() {
-		case "l", "right":
-			m.nextCard()
-			return m, nil
-		case "h", "left":
-			m.prevCard()
-			return m, nil
-		case "f", " ":
-			m.flipCard()
-			return m, nil
 		case "s", "S":
 			if m.viewFavorites {
 				return m, nil
@@ -30,9 +21,6 @@ func (m Store) handleCardKeys(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		case "r":
 			m.removeCard()
-			return m, nil
-		case "F":
-			m.swapFavoriteView()
 			return m, nil
 		}
 	}
@@ -83,8 +71,21 @@ func (m Store) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case tea.KeyMsg:
 		switch msg.String() {
+		case "l", "right":
+			m.nextCard()
+			return m, nil
+		case "h", "left":
+			m.prevCard()
+			return m, nil
+		case " ":
+			m.flipCard()
+			return m, nil
 		case "q", "ctrl+c":
+			m.updateHistory()
 			return m, tea.Quit
+		case "f":
+			m.swapFavoriteView()
+			return m, nil
 		case "1", "2", "3", "tab":
 			if m.viewFavorites {
 				return m, nil

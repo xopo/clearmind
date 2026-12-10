@@ -19,7 +19,7 @@ BUILD = GOOS=$(1) GOARCH=$(2) CGO_ENABLED=0 go build $(FLAGS) -ldflags="$(LDFLAG
 build: build-mac build-linux
 
 dev:
-	gow run $(CMD)
+	DEBUG=1 gow run $(CMD)
 
 build-mac: | dist
 	$(call BUILD,darwin,arm64,$(MAC_ARM64_BIN))

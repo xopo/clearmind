@@ -1,13 +1,15 @@
 package app
 
 import (
+	"log"
+
 	"clearmind/internal/store"
 	"clearmind/internal/ui"
 )
 
 // View is the place where things are displayed, nothing should be mutated at this stage
 func (m Store) View() string {
-	if m.viewFavorites {
+	if m.viewFavorites && len(m.userData.SavedCards) > 0 {
 		return m.displayFavoriteView()
 	}
 
@@ -15,6 +17,7 @@ func (m Store) View() string {
 }
 
 func (m Store) displayFavoriteView() string {
+	log.Printf("[fav view]")
 	card := store.NewCard()
 
 	cards := m.userData.SavedCards
@@ -41,6 +44,7 @@ func (m Store) displayFavoriteView() string {
 // displayNormalView - all should be in place here
 // I should not make here which is the
 func (m Store) displayNormalView() string {
+	log.Printf("[normal view]")
 	card := store.NewCard()
 
 	if len(m.visibleCards) > 0 && m.cardIdx < len(m.visibleCards) {
