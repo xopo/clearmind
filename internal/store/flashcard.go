@@ -16,9 +16,17 @@ type Theme struct {
 	File  string `json:"file"`
 }
 
+func (t Theme) Extract() (int8, string) {
+	return t.ID, t.Title
+}
+
 type Category struct {
 	ID    int8   `json:"id"`
 	Title string `json:"title"`
+}
+
+func (c Category) Extract() (int8, string) {
+	return c.ID, c.Title
 }
 
 type Card struct {
