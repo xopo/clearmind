@@ -1,20 +1,20 @@
 class Clearmind < Formula
   desc "TUI flashcard app for investigation"
   homepage "https://github.com/xopo/clearmind"
-  version "1.0.1"
+  version "1.0.2"
   license "MIT"
 
   on_macos do
     on_arm do
-      url "https://github.com/xopo/clearmind/releases/download/v1.0.1/clearmind-darwin-arm64"
-      sha256 "5625b1a8bbccfb76f90912cf1b462f1cdd2ad03c6d4aaee92a2153925a646e0a"
+      url "https://github.com/xopo/clearmind/releases/download/v1.0.2/clearmind-darwin-arm64"
+      sha256 "39610ad34880c0bc942edace69fefbd83163e6a8047a7ab727ffbe84db1f5579"
     end
   end
 
   on_linux do
     on_intel do
-      url "https://github.com/xopo/clearmind/releases/download/v1.0.1/clearmind-linux-amd64"
-      sha256 "abef628bd5aff04d567fb99338c2167c8de1b52bf8659a351acb9219832b0b57"
+      url "https://github.com/xopo/clearmind/releases/download/v1.0.2/clearmind-linux-amd64"
+      sha256 "af0781037371cd2235c3af30c3723c4be9835a6a0f38ce17ea2c9ce39b702fce"
     end
   end
 

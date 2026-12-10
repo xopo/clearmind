@@ -2,7 +2,6 @@ package ui
 
 import (
 	"fmt"
-	"log"
 	"strings"
 
 	"clearmind/internal/store"
@@ -26,6 +25,14 @@ type ViewState struct {
 	Width        int
 }
 
+type PaneView struct {
+	Card                         store.Card
+	CardIDX, Total               int
+	ShowBack, Focused, IsFavView bool
+	Width, Height                int
+	Favorites                    []store.Card
+}
+
 func getSizes(width, height int) (boxWidth, boxHeight, innerWidth, innerHeight int) {
 	boxWidth = max(width-1, 24)
 	boxHeight = height
@@ -45,48 +52,48 @@ func isFavoriteCard(card store.Card, fav []store.Card) bool {
 	return false
 }
 
-func RenderCardPane(card store.Card, cardIdx, total int, showBack, focused bool, width, height int, favorites []store.Card, isFavView bool) string {
+func (pv PaneView) RenderCardPane() string {
 	favDisplay := ""
-	cardIsFav := isFavoriteCard(card, favorites)
+	cardIsFav := isFavoriteCard(pv.Card, pv.Favorites)
 
-	if cardIsFav && !isFavView {
+	if cardIsFav && !pv.IsFavView {
 		favDisplay = lipgloss.NewStyle().Render("⭐️  ")
 	}
 
-	bodyText := card.Front
+	bodyText := pv.Card.Front
 	sideLabel := "Front"
 	borderColor := InactiveColor
 	cardStyle := CardBodyStyle
 
-	if showBack {
-		bodyText = card.Back
+	if pv.ShowBack {
+		bodyText = pv.Card.Back
 		sideLabel = "Back"
 		cardStyle = CardBodyStyle.Foreground(CardBackColor)
 	}
 
-	if total == 0 {
+	if pv.Total == 0 {
 		bodyText = "No cards available"
 	}
 
 	displayNum := 0
-	if total > 0 {
-		displayNum = cardIdx + 1
+	if pv.Total > 0 {
+		displayNum = pv.CardIDX + 1
 	}
 
 	headerStyle := HeaderStyle
-	if focused {
+	if pv.Focused {
 		headerStyle = HeaderStyle.Foreground(ActiveHeaderColor)
 	}
 
-	boxWidth, boxHeight, innerWidth, innerHeight := getSizes(width, height)
+	boxWidth, boxHeight, innerWidth, innerHeight := getSizes(pv.Width, pv.Height)
 
-	header := headerStyle.Render(fmt.Sprintf("[1] Card %d/%d - %s", displayNum, total, sideLabel))
+	header := headerStyle.Render(fmt.Sprintf("[1] Card %d/%d - %s", displayNum, pv.Total, sideLabel))
 	headerWidth := lipgloss.Width(header)
 	savedBox := lipgloss.NewStyle().Width(boxWidth - headerWidth).Align(lipgloss.Right).Render(favDisplay)
 	headerLine := lipgloss.JoinHorizontal(lipgloss.Top, header, savedBox)
 
 	saveDelete := "s save"
-	if isFavView || cardIsFav {
+	if pv.IsFavView || cardIsFav {
 		saveDelete = "d delete"
 	}
 
@@ -100,12 +107,12 @@ func RenderCardPane(card store.Card, cardIdx, total int, showBack, focused bool,
 		Render(cardStyle.Render(bodyText))
 
 	favoriteText := ""
-	switch focused {
+	switch pv.Focused {
 	case true:
-		if isFavView {
-			favoriteText = "F - Back"
-		} else if len(favorites) > 0 {
-			favoriteText = "F - Favorites "
+		if pv.IsFavView {
+			favoriteText = "f - Back"
+		} else if len(pv.Favorites) > 0 {
+			favoriteText = "f - Favorites "
 		}
 	}
 
@@ -113,76 +120,6 @@ func RenderCardPane(card store.Card, cardIdx, total int, showBack, focused bool,
 
 	footerLine := lipgloss.JoinHorizontal(lipgloss.Bottom, footer, favoritesBox)
 	content := lipgloss.JoinVertical(lipgloss.Left, headerLine, "", bodyArea, "", footerLine)
-
-	return CardBoxStyle.BorderForeground(borderColor).
-		Width(boxWidth).
-		Height(boxHeight).
-		Render(content)
-}
-
-func RenderDeckPane(list []store.Category, selectedDeck int8, focused bool, width, height int) string {
-	borderColor := InactiveColor
-
-	deckInfo := ""
-	if selectedDeck > -1 {
-		deckInfo = fmt.Sprintf("%v/%d", selectedDeck, len(list))
-	}
-
-	headerStyle := HeaderStyle
-	if focused {
-		headerStyle = HeaderStyle.Foreground(ActiveHeaderColor)
-	}
-
-	normalStyle := lipgloss.NewStyle().Foreground(InactiveColor)
-	selectedStyle := lipgloss.NewStyle().Bold(true).Foreground(InactiveSelectedCatColor)
-	if focused {
-		normalStyle = normalStyle.Foreground(ActiveHeaderColor)
-		selectedStyle = selectedStyle.Foreground(AccentColor)
-	}
-
-	minD, maxD := getListWindow(int(selectedDeck), len(list), 8)
-
-	header := headerStyle.Render(fmt.Sprintf("[2] Decks %s", deckInfo))
-
-	var rows []string
-	if selectedDeck < 6 {
-		if selectedDeck == 0 {
-			rows = append(rows, selectedStyle.Render("> All Cards"))
-		} else {
-			rows = append(rows, normalStyle.Render("  All Cards"))
-		}
-	}
-
-	for _, cat := range list {
-		if cat.ID < int8(minD) || cat.ID > int8(maxD) {
-			continue
-		}
-		if cat.ID == selectedDeck {
-			rows = append(rows, selectedStyle.Render(fmt.Sprintf("> %s", cat.Title)))
-		} else {
-			rows = append(rows, normalStyle.Render(fmt.Sprintf("  %s", cat.Title)))
-		}
-	}
-
-	boxWidth, boxHeight, innerWidth, _ := getSizes(width, height)
-
-	body := strings.Join(rows, "\n")
-
-	footerText := "↑ up · ↓ down"
-	if !focused {
-		footerText = ""
-	}
-	footer := FooterStyle.Width(boxWidth).Align(lipgloss.Center).Render(footerText)
-
-	bodyArea := lipgloss.NewStyle().
-		Width(innerWidth).
-		Align(lipgloss.Left, lipgloss.Top).
-		Render(body)
-
-	bodyAreaHeight := lipgloss.Height(bodyArea)
-	space := lipgloss.NewStyle().Height(11 - bodyAreaHeight).Render("")
-
-	content := lipgloss.JoinVertical(lipgloss.Left, header, "", bodyArea, space, footer)
 
 	return CardBoxStyle.BorderForeground(borderColor).
 		Width(boxWidth).
@@ -219,60 +156,6 @@ func getListWindow(selected, total, size int) (min, max int) {
 	return start, start + size + extra
 }
 
-func RenderThemePane(list []store.Theme, selectedTheme int8, focused bool, width, height int) string {
-	borderColor := InactiveColor
-
-	deckInfo := ""
-	if selectedTheme > -1 {
-		deckInfo = fmt.Sprintf("%v/%d", selectedTheme+1, len(list))
-	}
-
-	headerStyle := HeaderStyle
-	if focused {
-		headerStyle = HeaderStyle.Foreground(ActiveHeaderColor)
-	}
-	header := headerStyle.Render(fmt.Sprintf("[3] Stage %s", deckInfo))
-
-	normalStyle := lipgloss.NewStyle().Foreground(InactiveColor)
-	selectedStyle := lipgloss.NewStyle().Bold(true).Foreground(InactiveSelectedCatColor)
-	if focused {
-		normalStyle = normalStyle.Foreground(ActiveHeaderColor)
-		selectedStyle = selectedStyle.Foreground(AccentColor)
-	}
-
-	var rows []string
-
-	for _, t := range list {
-		if t.ID == selectedTheme+1 {
-			rows = append(rows, selectedStyle.Render(fmt.Sprintf("> %s", t.Title)))
-		} else {
-			rows = append(rows, normalStyle.Render(fmt.Sprintf("  %s", t.Title)))
-		}
-	}
-
-	boxWidth, boxHeight, innerWidth, _ := getSizes(width, height)
-
-	body := strings.Join(rows, "\n")
-
-	footerText := "↑ / ↓ navigate · o open 🌐 "
-	if !focused {
-		footerText = ""
-	}
-	footer := FooterStyle.Width(boxWidth).Align(lipgloss.Center).Render(footerText)
-
-	bodyArea := lipgloss.NewStyle().
-		Width(innerWidth).
-		Align(lipgloss.Left, lipgloss.Top).
-		Render(body)
-
-	content := lipgloss.JoinVertical(lipgloss.Left, header, "", bodyArea, "", footer)
-
-	return CardBoxStyle.BorderForeground(borderColor).
-		Width(boxWidth).
-		Height(boxHeight - 2).
-		Render(content)
-}
-
 func RenderSplitView(view ViewState) string {
 	totalW := max(view.Width, 50)
 	totalW = min(totalW, 150)
@@ -303,34 +186,171 @@ func RenderSplitView(view ViewState) string {
 	)
 }
 
+type Extractor interface {
+	Extract() (int8, string)
+}
+
+type SideView[T Extractor] struct {
+	Items         []T
+	Index         int8
+	Width, Height int
+	Focus         bool
+}
+
+func (sv SideView[T]) RenderThemePane() string {
+	borderColor := InactiveColor
+
+	deckInfo := ""
+	if sv.Index > -1 {
+		deckInfo = fmt.Sprintf("%v/%d", sv.Index+1, len(sv.Items))
+	}
+
+	headerStyle := HeaderStyle
+	if sv.Focus {
+		headerStyle = HeaderStyle.Foreground(ActiveHeaderColor)
+	}
+	header := headerStyle.Render(fmt.Sprintf("[3] Stage %s", deckInfo))
+
+	normalStyle := lipgloss.NewStyle().Foreground(InactiveColor)
+	selectedStyle := lipgloss.NewStyle().Bold(true).Foreground(InactiveSelectedCatColor)
+	if sv.Focus {
+		normalStyle = normalStyle.Foreground(ActiveHeaderColor)
+		selectedStyle = selectedStyle.Foreground(AccentColor)
+	}
+
+	var rows []string
+
+	for _, theme := range sv.Items {
+		ID, title := theme.Extract()
+		if ID == sv.Index+1 {
+			rows = append(rows, selectedStyle.Render(fmt.Sprintf("> %s", title)))
+		} else {
+			rows = append(rows, normalStyle.Render(fmt.Sprintf("  %s", title)))
+		}
+	}
+
+	boxWidth, boxHeight, innerWidth, _ := getSizes(sv.Width, sv.Height)
+
+	body := strings.Join(rows, "\n")
+
+	footerText := "↑ / ↓ navigate · o open 🌐 "
+	if !sv.Focus {
+		footerText = ""
+	}
+	footer := FooterStyle.Width(boxWidth).Align(lipgloss.Center).Render(footerText)
+
+	bodyArea := lipgloss.NewStyle().
+		Width(innerWidth).
+		Align(lipgloss.Left, lipgloss.Top).
+		Render(body)
+
+	content := lipgloss.JoinVertical(lipgloss.Left, header, "", bodyArea, "", footer)
+
+	return CardBoxStyle.BorderForeground(borderColor).
+		Width(boxWidth).
+		Height(boxHeight - 2).
+		Render(content)
+}
+
+func (sv SideView[T]) RenderDeckPane() string {
+	borderColor := InactiveColor
+
+	deckInfo := ""
+	if sv.Index > -1 {
+		deckInfo = fmt.Sprintf("%v/%d", sv.Index, len(sv.Items))
+	}
+
+	headerStyle := HeaderStyle
+	if sv.Focus {
+		headerStyle = HeaderStyle.Foreground(ActiveHeaderColor)
+	}
+
+	normalStyle := lipgloss.NewStyle().Foreground(InactiveColor)
+	selectedStyle := lipgloss.NewStyle().Bold(true).Foreground(InactiveSelectedCatColor)
+	if sv.Focus {
+		normalStyle = normalStyle.Foreground(ActiveHeaderColor)
+		selectedStyle = selectedStyle.Foreground(AccentColor)
+	}
+
+	minD, maxD := getListWindow(int(sv.Index), len(sv.Items), 8)
+
+	header := headerStyle.Render(fmt.Sprintf("[2] Decks %s", deckInfo))
+
+	var rows []string
+	if sv.Index < 6 {
+		if sv.Index == 0 {
+			rows = append(rows, selectedStyle.Render("> All Cards"))
+		} else {
+			rows = append(rows, normalStyle.Render("  All Cards"))
+		}
+	}
+
+	for _, cat := range sv.Items {
+		id, title := cat.Extract()
+		if id < int8(minD) || id > int8(maxD) {
+			continue
+		}
+		if id == sv.Index {
+			rows = append(rows, selectedStyle.Render(fmt.Sprintf("> %s", title)))
+		} else {
+			rows = append(rows, normalStyle.Render(fmt.Sprintf("  %s", title)))
+		}
+	}
+
+	boxWidth, boxHeight, innerWidth, _ := getSizes(sv.Width, sv.Height)
+
+	body := strings.Join(rows, "\n")
+
+	footerText := "↑ up · ↓ down"
+	if !sv.Focus {
+		footerText = ""
+	}
+	footer := FooterStyle.Width(boxWidth).Align(lipgloss.Center).Render(footerText)
+
+	bodyArea := lipgloss.NewStyle().
+		Width(innerWidth).
+		Align(lipgloss.Left, lipgloss.Top).
+		Render(body)
+
+	bodyAreaHeight := lipgloss.Height(bodyArea)
+	space := lipgloss.NewStyle().Height(11 - bodyAreaHeight).Render("")
+
+	content := lipgloss.JoinVertical(lipgloss.Left, header, "", bodyArea, space, footer)
+
+	return CardBoxStyle.BorderForeground(borderColor).
+		Width(boxWidth).
+		Height(boxHeight).
+		Render(content)
+}
+
 func renderView(view ViewState, cardWidth, deckWidth, height int, onlyCard bool) string {
 	deckPane, themePane := "", ""
 	if !onlyCard {
-		deckPane = RenderDeckPane(
-			view.Categories,
-			view.DeckIndex,
-			view.FocusPane == store.PaneDecks,
-			deckWidth, 16,
-		)
+		deckPane = SideView[store.Category]{
+			Items: view.Categories,
+			Index: view.DeckIndex,
+			Width: deckWidth, Height: 16,
+			Focus: view.FocusPane == store.PaneDecks,
+		}.RenderDeckPane()
 
-		themePane = RenderThemePane(
-			view.Themes,
-			view.ThemeIndex,
-			view.FocusPane == store.PaneThemes,
-			deckWidth, 8,
-		)
+		themePane = SideView[store.Theme]{
+			Items: view.Themes,
+			Index: view.ThemeIndex,
+			Focus: view.FocusPane == store.PaneThemes,
+			Width: deckWidth, Height: 8,
+		}.RenderThemePane()
 	}
 
-	cardPane := RenderCardPane(
-		view.Card,
-		view.CardIdx,
-		view.TotalCards,
-		view.ShowBack,
-		view.FocusPane == store.PaneCards,
-		cardWidth, height,
-		view.Favorites,
-		onlyCard,
-	)
+	cardPane := PaneView{
+		Card:     view.Card,
+		CardIDX:  view.CardIdx,
+		Total:    view.TotalCards,
+		ShowBack: view.ShowBack,
+		Focused:  view.FocusPane == store.PaneCards,
+		Width:    cardWidth, Height: height,
+		Favorites: view.Favorites,
+		IsFavView: onlyCard,
+	}.RenderCardPane()
 
 	rightLayout := lipgloss.JoinVertical(lipgloss.Left, deckPane, themePane)
 
