@@ -1,54 +1,27 @@
-.DEFAULT_GOAL := build
+FLAGS := -o:size -use-single-module
 
-APP := clearmind
-CMD := ./cmd/clearmind
-FLAGS := -trimpath -buildvcs=false
-LDFLAGS := -s -w
+.PHONY: run build build-linux build-mac clean debug debugserver
 
-# Output names match Formula/clearmind.rb.
-# If you rename these, update the formula URLs and sha256 in the same commit.
-MAC_ARM64_BIN   := dist/$(APP)-darwin-arm64
-LINUX_AMD64_BIN := dist/$(APP)-linux-amd64
-WIN_AMD64_BIN   := dist/$(APP).exe
+debug:
+	odin build . -debug -o:none -out:build/clearmind-debug
 
-# $(1)=GOOS $(2)=GOARCH $(3)=output
-BUILD = GOOS=$(1) GOARCH=$(2) CGO_ENABLED=0 go build $(FLAGS) -ldflags="$(LDFLAGS)" -o $(3) $(CMD)
+debugserver: debug
+	gdbserver :2345 build/clearmind-debug
 
-.PHONY: dev build build-mac build-linux build-win release debug-headless debug-client clean
+debugstart:
+	gdb ./build/clearmind-debug -ex 'target remote:2345'
 
-build: build-mac build-linux
+run:
+		odin run . -o:none
 
-dev:
-	DEBUG=1 gow run $(CMD)
+build:
+		odin build . $(FLAGS) -out:build/clearmind
 
-build-mac: | dist
-	$(call BUILD,darwin,arm64,$(MAC_ARM64_BIN))
+build-linux:
+		odin build . $(FLAGS) -target:linux_amd64 -out:build/clearmind-linux
 
-build-linux: | dist
-	$(call BUILD,linux,amd64,$(LINUX_AMD64_BIN))
-
-build-win: | dist
-	$(call BUILD,windows,amd64,$(WIN_AMD64_BIN))
-
-release:
-	$(MAKE) clean
-	$(MAKE) build
-	@echo ""
-	@echo "SHA256 for Formula/clearmind.rb:"
-	@if command -v sha256sum >/dev/null 2>&1; then \
-		sha256sum $(MAC_ARM64_BIN) $(LINUX_AMD64_BIN); \
-	else \
-		shasum -a 256 $(MAC_ARM64_BIN) $(LINUX_AMD64_BIN); \
-	fi
-
-debug-headless:
-	dlv debug --headless --api-version=2 --listen=localhost:4300 $(CMD)
-
-debug-client:
-	dlv connect localhost:4300
+build-mac:
+		odin build . $(FLAGS) -target:darwin_arm64 -out:build/clearmind-mac
 
 clean:
-	rm -rf dist
-
-dist:
-	@mkdir -p dist
+	rm -f build/clearmind build/clearmind-linux build/clearmind-mac

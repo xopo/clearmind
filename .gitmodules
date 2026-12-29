@@ -1,0 +1,3 @@
+[submodule "glossy"]
+	path = vendor/glossy
+	url = https://github.com/xopo/glossy.git

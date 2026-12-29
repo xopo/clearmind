@@ -1,0 +1,30 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "odin build debug",
+      "type": "shell",
+      "command": "odin build . -debug -out:build/glossy",
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    },
+    {
+            "label": "Odin: Build Tests",
+            "type": "process",
+            "command": "odin",
+            "args": [
+                "build",
+                ".",
+                "-build-mode:test",
+                "-debug",
+                "-out:${workspaceFolder}/build/tests"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        }
+  ]
+}
