@@ -18,10 +18,10 @@ build:
 		odin build . $(FLAGS) -out:build/clearmind
 
 build-linux:
-		odin build . $(FLAGS) -target:linux_amd64 -out:build/clearmind-linux
+		odin build . $(FLAGS) -target:linux_amd64 -out:build/clearmind-linux-amd64
 
 build-mac:
-		odin build . $(FLAGS) -target:darwin_arm64 -out:build/clearmind-mac
+		odin build . $(FLAGS) -target:darwin_arm64 -out:build/clearmind-darwin-arm64
 
 clean:
 	rm -f build/clearmind build/clearmind-linux build/clearmind-mac
